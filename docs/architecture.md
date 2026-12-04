@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 6). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md); visual e notificações: [visual.md](visual.md); agente de IA: [ai.md](ai.md).
+Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 7). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md); visual e notificações: [visual.md](visual.md); agente de IA: [ai.md](ai.md); segurança: [security.md](security.md).
 
 ## Camadas
 
@@ -52,6 +52,8 @@ src/hunter_system/
 │   ├── db.py                open_connection (PRAGMAs conferidos), transaction(), quick_check
 │   ├── gateway.py           1 thread + 1 conexão: o único caminho até o banco
 │   ├── audit.py             audit_log append-only com hash encadeado
+│   ├── integrity.py         verificação completa (banco, referências, proteções, cadeia, ledgers, anexos)
+│   ├── tamper_drill.py      teste de adulteração só em cópias temporárias
 │   ├── backup.py            criar / validar / listar / restaurar / retenção
 │   ├── progression_repo.py  SQL de personagem, atividades, ledgers e ranks
 │   ├── learning_repo.py     SQL de habilidades, evidências, trilhas, perguntas, tentativas, lacunas
@@ -72,6 +74,7 @@ src/hunter_system/
 │   ├── reevaluation_service.py  exame de Reavaliação
 │   ├── practice_service.py  missões, Dungeons/Boss, projetos, cursos, anexos, coleção, eventos
 │   ├── notification_service.py  publicar, listar, contar e marcar notificações
+│   ├── security_service.py  integridade, teste em cópias, auditoria, backups verificados/exportados, permissões
 │   ├── ai_service.py        agente de IA: configuração, consentimento, pedidos, sugestões (thread própria)
 │   └── container.py         build_services(): monta todos os serviços
 ├── i18n/                    t("chave") + catálogo pt_BR
@@ -80,7 +83,7 @@ src/hunter_system/
     ├── theme.py             tokens de cor + QSS (ícones em ui/assets/*.svg)
     ├── formatting.py        datas locais e tamanhos em pt-BR
     ├── main_window.py       moldura, navegação e ganchos de diálogo (_ask_*, _show_*, _confirm)
-    ├── controllers/         progression, backup, learning, reevaluation, practice, notifications, ai (L10)
+    ├── controllers/         progression, backup, learning, reevaluation, practice, notifications, ai, security (L10)
     ├── widgets/             skill_tree.py (árvore), notifications.py (área central + avisos)
     ├── dialogs/             Despertar, atividade, disciplina, evidência, habilidade, pergunta,
     │                        trilha, conteúdo, lacuna, questionário, exame, detalhe da disciplina,
@@ -88,7 +91,7 @@ src/hunter_system/
     │                        configuração da IA
     └── pages/               painel, personagem, notificações, missões, Dungeons, eventos, habilidades, trilhas,
                              revisões, projetos, cursos, coleção, disciplinas, histórico,
-                             reavaliação, agente de IA, backup, configurações
+                             reavaliação, agente de IA, segurança, backup, configurações
 ```
 
 ## Fluxo de inicialização

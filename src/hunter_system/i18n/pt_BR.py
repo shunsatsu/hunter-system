@@ -975,4 +975,106 @@ MESSAGES: dict[str, str] = {
     "ai.key_remove": "Remover a chave salva",
     "ai.consent": "Autorizo enviar pedidos a este endereço externo",
     "ai.consent_host": "Autorizo enviar o texto dos pedidos para {host} (fora deste computador)",
+    # Segurança (Fase 7)
+    "nav.security": "Segurança",
+    "security.title": "Segurança",
+    "security.subtitle": (
+        "Verifique se seus dados estão íntegros, consulte a auditoria, confira e copie backups e revise o que o "
+        "SYSTEM tem permissão de fazer. Nada aqui altera seus dados."
+    ),
+    "security.tab.integrity": "Integridade",
+    "security.tab.audit": "Auditoria",
+    "security.tab.backups": "Backups e recuperação",
+    "security.tab.permissions": "Permissões",
+    "security.integrity_intro": (
+        "A verificação confere o arquivo do banco, as referências, a versão, as proteções do histórico, a cadeia "
+        "de hashes da auditoria, o XP de cada atividade e o SHA-256 de cada anexo. O teste de adulteração faz "
+        "cópias temporárias do banco, adultera só as cópias e prova que cada tipo de alteração é detectado."
+    ),
+    "security.check": "Verificar integridade",
+    "security.checked": "Verificação concluída.",
+    "security.drill": "Teste de adulteração (em cópias)",
+    "security.drill_confirm": (
+        "O teste cria cópias temporárias do banco, adultera somente as cópias (auditoria, proteções, XP, anexo "
+        "sintético e o arquivo) e confere se cada alteração é detectada. Seus dados reais não são modificados e "
+        "as cópias são apagadas no fim. Continuar?"
+    ),
+    "security.drill_done": "Teste de adulteração concluído.",
+    "security.drill_summary": "Teste de adulteração: {detected} de {total} cenários detectados · cópias apagadas: {removed}",
+    "security.removed_yes": "sim",
+    "security.removed_no": "NÃO — confira a pasta cache",
+    "security.drill_detected": "Detectado",
+    "security.drill_missed": "NÃO detectado",
+    "security.drill_na": "Não aplicável",
+    "security.drill_note": (
+        "Cada cenário rodou numa cópia própria em uma pasta temporária, apagada ao final. O banco real só foi lido."
+    ),
+    "security.scenario.audit_edit": "Registro de auditoria editado",
+    "security.scenario.audit_delete": "Registro de auditoria apagado",
+    "security.scenario.protection_removed": "Proteção do histórico removida",
+    "security.scenario.ledger_forged": "XP forjado direto no banco",
+    "security.scenario.attachment_changed": "Anexo alterado",
+    "security.scenario.file_damaged": "Arquivo do banco danificado",
+    "security.status.ok": "OK",
+    "security.status.warning": "Atenção",
+    "security.status.error": "Problema",
+    "security.overall.ok": "Tudo íntegro.",
+    "security.overall.warning": "Íntegro, com pontos de atenção.",
+    "security.overall.error": "Foram encontrados problemas. Veja os detalhes e considere restaurar um backup.",
+    "security.check.database": "Arquivo do banco",
+    "security.check.foreign_keys": "Referências",
+    "security.check.schema": "Versão do banco",
+    "security.check.protections": "Proteções do histórico",
+    "security.check.audit_chain": "Cadeia de auditoria",
+    "security.check.ledgers": "XP e atributos",
+    "security.check.attachments": "Anexos",
+    "security.col.status": "Situação",
+    "security.col.check": "Verificação",
+    "security.col.result": "Resultado",
+    "security.col.date": "Data",
+    "security.col.event": "Evento",
+    "security.col.origin": "Origem",
+    "security.col.details": "Detalhes",
+    "security.col.file": "Arquivo",
+    "security.col.item": "Item",
+    "security.detail_placeholder": "Selecione uma linha para ver os detalhes.",
+    "security.no_details": "Sem detalhes adicionais.",
+    "security.integrity_alert": "Problema de integridade encontrado",
+    "security.recover_hint": "Veja Segurança → Backups e recuperação.",
+    "security.audit_intro": (
+        "Registro append-only de tudo que muda dados no SYSTEM. Cada registro guarda o hash do anterior: "
+        "alterar ou apagar um registro quebra a cadeia."
+    ),
+    "security.audit_search": "Filtrar por tipo, origem ou conteúdo (ex.: backup, ai, activity)",
+    "security.search": "Buscar",
+    "security.audit_export": "Exportar auditoria…",
+    "security.json_filter": "JSON (*.json)",
+    "security.exported": "Auditoria exportada para:\n{path}",
+    "security.chain_ok": "Cadeia íntegra · mostrando {shown} de {total} registros",
+    "security.chain_bad": "CADEIA QUEBRADA · mostrando {shown} de {total} registros — rode a verificação de integridade",
+    "security.backups_intro": (
+        "Confira cada backup por inteiro (zip, SHA-256 de cada arquivo e o banco interno). Copie backups para "
+        "outra unidade (ex.: pendrive) — a cópia é conferida byte a byte e ganha um arquivo .sha256. "
+        "Recuperar restaura o backup válido mais recente, com backup de segurança do estado atual."
+    ),
+    "security.verify_backups": "Verificar todos os backups",
+    "security.verified": "Backups verificados.",
+    "security.export_backup": "Copiar backup selecionado para…",
+    "security.backup_copied": "Backup copiado e conferido:\n{path}",
+    "security.recover": "Restaurar o último backup válido",
+    "security.no_valid_backup": "Nenhum backup válido foi encontrado.",
+    "security.recover_confirm": (
+        "Restaurar o backup {name} ({date})?\n\nAntes, o estado atual é salvo num backup de segurança. "
+        "O que foi feito depois desse backup deixará de aparecer."
+    ),
+    "security.review_intro": (
+        "O que o SYSTEM pode acessar e enviar. Itens com ação podem ser desfeitos aqui (revogar consentimento "
+        "de envio, remover chave salva)."
+    ),
+    "security.review": "Revisar permissões",
+    "security.action": "Desfazer permissão selecionada",
+    "security.action.revoke_consent": "Revogar consentimento",
+    "security.action.remove_key": "Remover chave salva",
+    "security.revoke_confirm": "Revogar o consentimento de envio para {host}? A IA externa deixará de funcionar até você autorizar de novo.",
+    "security.remove_key_confirm": "Remover do Gerenciador de Credenciais a chave do provedor {provider}?",
 }

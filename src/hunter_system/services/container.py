@@ -15,6 +15,7 @@ from hunter_system.services.notification_service import NotificationService
 from hunter_system.services.practice_service import PracticeService
 from hunter_system.services.progression_service import ProgressionService
 from hunter_system.services.reevaluation_service import ReevaluationService
+from hunter_system.services.security_service import SecurityService
 from hunter_system.services.system_service import SystemService
 
 
@@ -27,6 +28,7 @@ class Services:
     practice: PracticeService
     notifications: NotificationService
     ai: AIService
+    security: SecurityService
 
 
 def build_services(
@@ -37,6 +39,7 @@ def build_services(
 ) -> Services:
     ai_config = AIConfigStore(paths.settings_dir / AI_CONFIG_FILE)
     ai_config.load()
+    ai = AIService(gateway, ai_config, credentials if credentials is not None else default_store())
     return Services(
         system=SystemService(paths, gateway, settings),
         progression=ProgressionService(gateway),
@@ -44,5 +47,6 @@ def build_services(
         reevaluation=ReevaluationService(gateway),
         practice=PracticeService(gateway, paths),
         notifications=NotificationService(gateway),
-        ai=AIService(gateway, ai_config, credentials if credentials is not None else default_store()),
+        ai=ai,
+        security=SecurityService(paths, gateway, ai),
     )

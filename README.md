@@ -2,8 +2,8 @@
 
 Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Informação, com progressão inspirada em RPGs: XP, níveis, ranks, habilidades, missões e evidências práticas. Local-first e offline-first.
 
-**Estado atual:** Fase 6 — Agente de IA opcional.
-Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação), 4 (prática) e 5 (visual e notificações) concluídas. A Fase 6 adiciona um tutor de IA **opcional e desligado por padrão** (LM Studio, Ollama ou API compatível com OpenAI): explica, cria exercícios e questionários, avalia respostas como opinião, recomenda próximos passos e simula entrevistas. Tudo que a IA devolve é sugestão revisada por você; ela não concede XP, não muda ranks e não grava nada. Chaves ficam no Gerenciador de Credenciais do Windows.
+**Estado atual:** Fase 7 — Segurança avançada.
+Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação), 4 (prática), 5 (visual e notificações) e 6 (agente de IA opcional) concluídas. A Fase 7 adiciona a página Segurança: verificação de integridade completa (banco, proteções do histórico, cadeia de auditoria, XP, anexos), teste de adulteração feito só em cópias temporárias, auditoria com filtro e exportação, verificação e cópia externa conferida de backups, recuperação pelo último backup válido e revisão de permissões (com revogação de consentimentos e chaves da IA).
 
 ## Documentação
 - [Arquitetura](docs/architecture.md)
@@ -12,6 +12,7 @@ Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reav
 - [Prática e gamificação: missões, Dungeons, projetos, coleção](docs/practice.md)
 - [Experiência visual e notificações](docs/visual.md)
 - [Agente de IA (opcional)](docs/ai.md)
+- [Segurança avançada: integridade, auditoria, recuperação](docs/security.md)
 - [Backup e restauração](docs/backup.md)
 - [Compatibilidade validada da stack](docs/compatibility.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/README.md)

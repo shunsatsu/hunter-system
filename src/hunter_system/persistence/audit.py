@@ -130,3 +130,16 @@ def recent_events(conn: sqlite3.Connection, limit: int = 50) -> list[AuditEntry]
         )
         for r in rows
     ]
+
+
+def find_events(conn: sqlite3.Connection, query: str, limit: int = 300) -> list[AuditEntry]:
+    """Registros cujo tipo, origem ou conteúdo contém `query` (sem diferenciar maiúsculas)."""
+    like = f"%{query.strip().lower()}%"
+    rows = conn.execute(
+        "SELECT id, uuid, occurred_at, event_type, origin, payload, prev_hash, hash FROM audit_log"
+        " WHERE lower(event_type) LIKE ? OR lower(origin) LIKE ? OR lower(payload) LIKE ?"
+        " ORDER BY id DESC LIMIT ?",
+        (like, like, like, limit),
+    ).fetchall()
+    return [AuditEntry(r["id"], r["uuid"], r["occurred_at"], r["event_type"], r["origin"], json.loads(r["payload"]),
+                       r["prev_hash"], r["hash"]) for r in rows]

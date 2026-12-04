@@ -24,3 +24,6 @@ Correções viram lançamentos novos (estorno). Migrações que precisem reescre
 
 ## Revisão futura
 Guardar o hash mais recente também no backup externo (âncora fora do banco); opção 3 se houver necessidade real.
+
+## Nota de implementação (Fase 7, 2026-12-04)
+A verificação da cadeia passou a fazer parte de uma verificação de integridade completa (proteções do histórico, ledgers, anexos) e de um teste de adulteração que roda só em cópias temporárias. Detalhes em [security.md](../security.md). O limite descrito acima continua valendo: a defesa contra reescrita coerente é manter cópias de backup fora do computador.

@@ -75,6 +75,7 @@ from hunter_system.ui.controllers.notifications import NotificationController
 from hunter_system.ui.controllers.practice import PracticeController
 from hunter_system.ui.controllers.progression import ProgressionController
 from hunter_system.ui.controllers.reevaluation import ReevaluationController
+from hunter_system.ui.controllers.security import SecurityController
 from hunter_system.ui.dialogs.activity_dialog import ActivityDialog
 from hunter_system.ui.dialogs.ai_dialog import AIConfigDialog, AIConfigResult
 from hunter_system.ui.dialogs.awakening_dialog import AwakeningDialog
@@ -109,6 +110,7 @@ from hunter_system.ui.pages.notifications_page import NotificationsPage
 from hunter_system.ui.pages.projects_page import CoursesPage, ProjectsPage
 from hunter_system.ui.pages.reevaluation_page import ReevaluationPage
 from hunter_system.ui.pages.reviews_page import ReviewsPage
+from hunter_system.ui.pages.security_page import SecurityPage
 from hunter_system.ui.pages.settings_page import SettingsPage
 from hunter_system.ui.pages.skills_page import SkillsPage
 from hunter_system.ui.pages.tracks_page import TracksPage
@@ -122,7 +124,7 @@ NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("character", ("dashboard", "character", "collection", "notifications")),
     ("practice", ("missions", "dungeons", "events", "projects", "courses")),
     ("learning", ("skills", "tracks", "reviews", "disciplines", "reevaluation", "ai")),
-    ("system", ("history", "backup", "settings")),
+    ("system", ("history", "security", "backup", "settings")),
 )
 
 
@@ -143,6 +145,7 @@ class MainWindow(QMainWindow):
     detail_shown = Signal(bool)
     practice_finished = Signal(bool)
     ai_finished = Signal(bool)
+    security_finished = Signal(bool)
 
     def __init__(self, services: Services, store: SettingsStore, paths: AppPaths) -> None:
         super().__init__()
@@ -198,13 +201,14 @@ class MainWindow(QMainWindow):
         self.events_page = EventsPage()
         self.notifications_page = NotificationsPage()
         self.ai_page = AIPage()
+        self.security_page = SecurityPage()
         widgets: dict[str, QWidget] = {
             "dashboard": self.dashboard, "character": self.character_page, "collection": self.collection_page,
             "notifications": self.notifications_page, "missions": self.missions_page,
             "dungeons": self.dungeons_page, "events": self.events_page, "projects": self.projects_page,
             "courses": self.courses_page, "skills": self.skills_page, "tracks": self.tracks_page,
             "reviews": self.reviews_page, "disciplines": self.disciplines_page,
-            "reevaluation": self.reevaluation_page, "ai": self.ai_page, "history": self.history_page, "backup": self.backup_page,
+            "reevaluation": self.reevaluation_page, "ai": self.ai_page, "history": self.history_page, "security": self.security_page, "backup": self.backup_page,
             "settings": self._scrolled(self.settings_page),
         }
         self.page_keys: list[str] = []
@@ -243,6 +247,17 @@ class MainWindow(QMainWindow):
         self.ai_page.ask_requested.connect(self.ai.ask)
         self.ai_page.import_requested.connect(self.ai.import_quiz)
         self.ai_page.dismiss_requested.connect(self.ai.dismiss)
+        self.security = SecurityController(self)
+        sp = self.security_page
+        sp.integrity_requested.connect(self.security.check_integrity)
+        sp.drill_requested.connect(self.security.tamper_drill)
+        sp.audit_requested.connect(self.security.load_audit)
+        sp.audit_export_requested.connect(self.security.export_audit)
+        sp.backups_verify_requested.connect(self.security.verify_backups)
+        sp.backup_export_requested.connect(self.security.export_backup)
+        sp.recover_requested.connect(self.security.recover)
+        sp.review_requested.connect(self.security.review)
+        sp.review_action_requested.connect(self.security.review_action)
 
         self.backup_page.create_requested.connect(self.create_backup)
         self.backup_page.restore_requested.connect(self.backup.restore_selected)
@@ -285,6 +300,9 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(widget)
         if key == "notifications" and self._ready:
             self.notifications.refresh()
+        if key == "security" and self._ready:
+            self.security.load_audit()
+            self.security.review()
         if self._motion().animate and not self._store.current.reduce_effects:
             effect = QGraphicsOpacityEffect(widget)
             widget.setGraphicsEffect(effect)
@@ -523,6 +541,14 @@ class MainWindow(QMainWindow):
     def _ask_ai_config(self, config, has_key: bool) -> AIConfigResult | None:  # noqa: ANN001
         dialog = AIConfigDialog(config, has_key, self)
         return dialog.result_value() if self._exec(dialog) else None
+
+    def _pick_save_file(self, title: str, default: str, file_filter: str) -> Path | None:
+        name, _ = QFileDialog.getSaveFileName(self, title, default, file_filter)
+        return Path(name) if name else None
+
+    def _pick_folder(self, title: str) -> Path | None:
+        name = QFileDialog.getExistingDirectory(self, title)
+        return Path(name) if name else None
 
     def _pick_files(self) -> list[Path]:
         names, _ = QFileDialog.getOpenFileNames(self, t("files.pick"))

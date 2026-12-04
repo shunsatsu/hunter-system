@@ -268,6 +268,25 @@ class AIService:
 
         return self._gateway.submit(save)
 
+    def stored_keys(self) -> list[str]:
+        """Provedores com chave salva no Gerenciador de Credenciais (sem ler o valor para fora daqui)."""
+        return [p for p in rules.PROVIDERS if p != "off" and self._key(p) is not None]
+
+    def revoke_consent(self, host: str) -> Future[rules.AIConfig]:
+        """Revoga o consentimento de um endereço externo (revisão de permissões)."""
+        config = self._store.current
+        if host not in config.consented_hosts:
+            raise ProgressionError("Este endereço não tem consentimento registrado.")
+
+        def save(conn: sqlite3.Connection) -> rules.AIConfig:
+            final = replace(config, consented_hosts=tuple(h for h in config.consented_hosts if h != host))
+            self._store.save(final)
+            with transaction(conn):
+                audit.append_event(conn, event_type="ai.consent_revoked", origin="user", payload={"host": host})
+            return final
+
+        return self._gateway.submit(save)
+
     # ------------------------------------------------------------------ conexão
     def test_connection(self) -> Future[list[str]]:
         config = self._store.current
