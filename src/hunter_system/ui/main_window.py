@@ -101,6 +101,7 @@ from hunter_system.ui.dialogs.practice_dialogs import (
 )
 from hunter_system.ui.dialogs.quiz_dialog import FeedbackDialog, QuizDialog
 from hunter_system.ui.dialogs.study_dialog import StudyDialog
+from hunter_system.ui.study_view import discipline_html
 from hunter_system.ui.dialogs.tutorial_dialog import TutorialDialog
 from hunter_system.ui.pages.ai_page import AIPage
 from hunter_system.ui.pages.backup_page import BackupPage
@@ -285,6 +286,7 @@ class MainWindow(QMainWindow):
         self.history_page.reverse_requested.connect(self.progression.reverse_activity)
         self.disciplines_page.add_requested.connect(self.progression.add_discipline)
         self.disciplines_page.detail_requested.connect(self.progression.show_discipline_detail)
+        self.disciplines_page.study_requested.connect(self.show_discipline_study)
 
         self.statusBar().showMessage(t("app.starting"))
         self.backup_page.set_busy(True)
@@ -630,7 +632,10 @@ class MainWindow(QMainWindow):
         StudyDialog(title, html, self._open_url, self).exec()
 
     def _show_discipline_detail(self, detail: DisciplineDetail) -> None:
-        DisciplineDetailDialog(detail, self).exec()
+        DisciplineDetailDialog(detail, self, on_study=self._show_study).exec()
+
+    def show_discipline_study(self, code: str, name: str) -> None:
+        self._show_study(name, discipline_html(name, code))
 
     def _presentation(self, title: str, lines: list[str], kind: str, seconds: float) -> Presentation:
         d = notification_rules.kind_def(kind)

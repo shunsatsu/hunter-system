@@ -26,6 +26,7 @@ class StudyDialog(QDialog):
         self.browser.setHtml(html)
         layout.addWidget(self.browser, 1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(t("tutorial.close"))
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 

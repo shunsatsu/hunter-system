@@ -180,9 +180,12 @@ TUTORIALS: dict[str, Tutorial] = {
         Step("Visão por disciplina",
              "Nível e XP de cada disciplina. A autoavaliação do Despertar aparece separada e não conta "
              "como domínio."),
+        Step("Estudar qualquer disciplina",
+             "Selecione uma disciplina e clique em \"Estudar\": abre o guia com o que é, a ordem de estudo, um "
+             "exercício para começar, links oficiais e cursos gratuitos. Vale para todas as 81 disciplinas."),
         Step("Filtro e detalhes",
-             "\"Mostrar só disciplinas com XP\" esconde as que você ainda não começou. Abra uma para ver o "
-             "detalhe."),
+             "\"Mostrar só disciplinas com XP\" esconde as que você ainda não começou. \"Ver detalhes…\" mostra "
+             "habilidades, avaliações e lacunas; lá também há \"Estudar a disciplina\" e \"Estudar habilidade\"."),
         Step("Nova disciplina",
              "\"Nova disciplina…\" cria uma disciplina sua dentro de uma área."),
     )),

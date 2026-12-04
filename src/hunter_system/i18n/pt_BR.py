@@ -1145,4 +1145,18 @@ MESSAGES: dict[str, str] = {
         "\"Rever todos os tutoriais\" liga os automáticos e mostra de novo cada um, na próxima visita à tela. "
         "Clique em Salvar para gravar a caixa de seleção."
     ),
+    # --- guias de estudo por disciplina (v0.4.0)
+    "disciplines.study": "Estudar",
+    "detail.study_discipline": "Estudar a disciplina",
+    "detail.study_skill": "Estudar habilidade",
+    "study.what": "O que é",
+    "study.order": "Ordem sugerida de estudo",
+    "study.first_step": "Para começar (exercício prático)",
+    "study.app_skills": "Habilidades desta disciplina no SYSTEM",
+    "study.app_skills_hint": "Na janela da disciplina, selecione uma habilidade e clique em \"Estudar habilidade\" para ver o resumo detalhado.",
+    "study.no_guide": "Esta disciplina foi criada por você e ainda não tem guia pronto. Veja os cursos no Catálogo de cursos.",
+    "study.guide_footer": (
+        "Guia escrito pelo SYSTEM; o conteúdo completo está nas fontes oficiais. Links verificados em {date}. "
+        "Estudou? Registre a atividade ou o curso para ganhar XP."
+    ),
 }

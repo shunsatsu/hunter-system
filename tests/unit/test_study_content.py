@@ -65,3 +65,31 @@ def test_study_html_has_sources_and_answer() -> None:
     assert "Resposta:" in html
     for e in CATALOG:
         assert 'href="https://' in catalog_html(e)
+
+
+# ---------------------------------------------------------------- guias por disciplina (v0.4.0)
+def test_every_catalog_discipline_has_a_guide() -> None:
+    from hunter_system.content.catalog import AREAS, slugify
+    from hunter_system.content.discipline_guides import GUIDES
+
+    codes = {slugify(name) for _, _, names in AREAS for name in names}
+    assert codes == set(GUIDES)
+    keys = {e.key for e in CATALOG}
+    for code, g in GUIDES.items():
+        assert len(g.summary) > 60 and len(g.topics) >= 5 and len(g.first_step) > 30, code
+        assert g.sources, code
+        assert all(k in keys for k in g.courses), code
+        for s in g.sources:
+            assert urlparse(s.url).scheme == "https" and "utm_" not in s.url, (code, s.url)
+            assert s.language in ("pt-BR", "en"), (code, s.url)
+
+
+def test_discipline_html() -> None:
+    from hunter_system.ui.study_view import discipline_html
+
+    html = discipline_html("Azure <x>", "microsoft-azure", ("Hab 1",))
+    assert "Azure &lt;x&gt;" in html and "<ol>" in html and 'href="https://' in html
+    assert "AZ-900" in html  # curso relacionado do catálogo
+    assert "Hab 1" in html
+    custom = discipline_html("Minha", "minha-disciplina")
+    assert "ainda não tem guia" in custom

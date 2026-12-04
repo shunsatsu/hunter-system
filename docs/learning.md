@@ -70,6 +70,23 @@ Regras:
 - O SYSTEM **não valida certificados automaticamente**. Ao concluir, marque o curso como concluído, anexe o
   certificado e registre a evidência na habilidade — o XP vem dessas ações, não do clique no link.
 
+## Guias de estudo por disciplina (v0.4.0)
+
+Todas as **81 disciplinas** do catálogo têm um guia (`content/discipline_guides.py` e `discipline_guides_b.py`):
+o que é, ordem sugerida de estudo, um exercício prático para começar, links oficiais gratuitos e os cursos
+relacionados do catálogo. Onde abrir:
+
+- **Disciplinas → Estudar** (qualquer disciplina selecionada);
+- **Disciplinas → Ver detalhes… → "Estudar a disciplina"** e **"Estudar habilidade"** (ou duplo clique numa
+  habilidade da lista).
+
+As 5 disciplinas com árvore de habilidades (Python, Linux, Redes de computadores, Git e SQL) continuam com o
+resumo detalhado por habilidade; as outras 76 têm o guia da disciplina, mas ainda não têm habilidades,
+questionários e trilhas próprias. Disciplinas criadas por você mostram só os cursos do catálogo.
+
+Os 175 links dos guias foram abertos em 2026-12-04 (verificação automática + navegador para sites que
+bloqueiam robôs). As mesmas regras valem: só `https`, sem rastreamento, e nada vira evidência sozinho.
+
 ## Questionários e revisões (L6)
 
 - **Questionário de habilidade:** até 5 perguntas sorteadas da habilidade. Aprovação: 70% ou mais.

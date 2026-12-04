@@ -343,3 +343,33 @@ def test_study_dialog_opens_only_web_links(qtbot) -> None:
     d.browser.anchorClicked.emit(QUrl("https://learn.microsoft.com/"))
     d.browser.anchorClicked.emit(QUrl("file:///C:/Windows/system32/calc.exe"))
     assert opened == ["https://learn.microsoft.com/"]
+
+
+def test_disciplines_page_study_button(awakened: MainWindow, qtbot, monkeypatch: pytest.MonkeyPatch) -> None:
+    shown: list[tuple[str, str]] = []
+    monkeypatch.setattr(awakened, "_show_study", lambda title, html: shown.append((title, html)))
+    page = awakened.disciplines_page
+    qtbot.waitUntil(lambda: page.table.rowCount() >= 81, timeout=5000)
+    assert not page.study_btn.isEnabled()
+    row = next(r for r in range(page.table.rowCount()) if page.table.item(r, 1).text() == "Windows Server")
+    page.table.selectRow(row)
+    page.study_btn.click()
+    title, html = shown[-1]
+    assert title == "Windows Server" and "Ordem sugerida de estudo" in html and 'href="https://' in html
+
+
+def test_discipline_detail_dialog_study(awakened: MainWindow, qtbot) -> None:
+    from hunter_system.ui.dialogs.discipline_detail_dialog import DisciplineDetailDialog
+
+    linux = next(d for d in awakened.services.progression.catalog().result().disciplines if d.code == "linux")
+    detail = awakened.services.learning.discipline_detail(linux.id).result()
+    shown: list[tuple[str, str]] = []
+    dialog = DisciplineDetailDialog(detail, on_study=lambda title, html: shown.append((title, html)))
+    qtbot.addWidget(dialog)
+    dialog.study_btn.click()
+    assert shown[-1][0] == "Linux" and detail.skills[0].skill.name in shown[-1][1]
+    assert not dialog.study_skill_btn.isEnabled()
+    dialog.skills.selectRow(0)
+    assert dialog.study_skill_btn.isEnabled()
+    dialog.study_skill_btn.click()
+    assert shown[-1][0] == detail.skills[0].skill.name and "Teste rápido" in shown[-1][1]

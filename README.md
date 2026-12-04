@@ -4,6 +4,8 @@ Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Info
 
 **Estado atual:** Fase 8 — Distribuição (todas as fases do plano concluídas).
 
+**Versão 0.4.0:** guia de estudo para **todas as 81 disciplinas** (o que é, ordem de estudo, exercício inicial, links oficiais e cursos gratuitos), com botão **Estudar** em Disciplinas e na janela de detalhes da disciplina.
+
 **Versão 0.3.0:** tutoriais de uso em todas as telas — abrem sozinhos na primeira visita (dá para desligar em Configurações → Tutoriais) e podem ser revistos pelo botão **? Tutorial desta tela** ou pela tecla **F1**. Veja [docs/visual.md](docs/visual.md#tutoriais-de-uso-v030).
 
 **Versão 0.2.0:** material de estudo real — botão **Estudar** em cada habilidade (resumo de revisão original + links das fontes oficiais) e a página **Catálogo de cursos** com cursos gratuitos com certificado (Cisco NetAcad, Microsoft Learn, AWS Skill Builder, Linux Foundation, Kaggle, Fundação Bradesco, IBM SkillsBuild…) e as certificações oficiais, com registro direto em Cursos. Veja [docs/learning.md](docs/learning.md#material-de-estudo-e-catálogo-v020).

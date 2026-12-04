@@ -20,6 +20,7 @@ from hunter_system.ui.pages.common import page_header
 class DisciplinesPage(QWidget):
     add_requested = Signal()
     detail_requested = Signal(int)
+    study_requested = Signal(str, str)  # código e nome da disciplina
 
     def __init__(self) -> None:
         super().__init__()
@@ -32,6 +33,9 @@ class DisciplinesPage(QWidget):
         self.only_active = QCheckBox(t("disciplines.only_active"))
         top.addWidget(self.only_active)
         top.addStretch(1)
+        self.study_btn = QPushButton(t("disciplines.study"), objectName="primary")
+        self.study_btn.setEnabled(False)
+        top.addWidget(self.study_btn)
         self.detail_btn = QPushButton(t("disciplines.detail"))
         self.detail_btn.setEnabled(False)
         top.addWidget(self.detail_btn)
@@ -48,7 +52,8 @@ class DisciplinesPage(QWidget):
         self.only_active.toggled.connect(lambda _: self._render())
         self.add_btn.clicked.connect(self.add_requested)
         self.detail_btn.clicked.connect(self._request_detail)
-        self.table.itemSelectionChanged.connect(lambda: self.detail_btn.setEnabled(self.selected() is not None))
+        self.study_btn.clicked.connect(self._request_study)
+        self.table.itemSelectionChanged.connect(self._update_buttons)
         self.table.cellDoubleClicked.connect(lambda *_: self._request_detail())
 
     def show_progress(self, items: list[DisciplineProgress]) -> None:
@@ -59,6 +64,15 @@ class DisciplinesPage(QWidget):
         model = self.table.selectionModel()
         rows = model.selectedRows() if model else []
         return self._shown[rows[0].row()] if rows and rows[0].row() < len(self._shown) else None
+
+    def _update_buttons(self) -> None:
+        for b in (self.study_btn, self.detail_btn):
+            b.setEnabled(self.selected() is not None)
+
+    def _request_study(self) -> None:
+        chosen = self.selected()
+        if chosen is not None:
+            self.study_requested.emit(chosen.discipline.code, chosen.discipline.name)
 
     def _request_detail(self) -> None:
         chosen = self.selected()
