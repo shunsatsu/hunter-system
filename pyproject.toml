@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hunter-system"
+dynamic = ["version"]
+description = "SYSTEM — Hunter Development Platform"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "PySide6-Essentials==6.12.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-qt==4.5.0",
+    "pyinstaller==6.22.3",
+]
+
+[project.gui-scripts]
+hunter-system = "hunter_system.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "hunter_system.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+qt_api = "pyside6"
+markers = [
+    "ui: testes de interface (pytest-qt)",
+]

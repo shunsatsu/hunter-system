@@ -8,6 +8,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Metadados gerados pelo `pip install -e .`
+*.egg-info/
+
 # Saídas do PyInstaller
 build/
 dist/

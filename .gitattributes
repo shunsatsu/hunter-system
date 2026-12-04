@@ -1,0 +1,14 @@
+# Padroniza quebras de linha: texto em LF no repositório, convertido conforme o sistema.
+* text=auto eol=lf
+
+# Scripts do Windows precisam de CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binários
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
+*.db binary
