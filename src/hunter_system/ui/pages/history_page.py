@@ -1,21 +1,15 @@
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QTableWidgetItem, QVBoxLayout, QWidget
 
 from hunter_system.i18n import t
 from hunter_system.persistence.progression_repo import ActivityRow
 from hunter_system.services.progression_service import History
-from hunter_system.ui.formatting import format_datetime
+from hunter_system.ui.formatting import format_datetime, format_day
 from hunter_system.ui.pages.common import fit_columns as _fit
 from hunter_system.ui.pages.common import make_table as _table
 from hunter_system.ui.pages.common import page_header
-
-
-def format_day(iso_day: str) -> str:
-    return date.fromisoformat(iso_day).strftime("%d/%m/%Y")
 
 
 class HistoryPage(QWidget):

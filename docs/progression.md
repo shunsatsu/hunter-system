@@ -1,4 +1,4 @@
-# Progressão (Fase 2)
+# Progressão (Fases 2 e 3)
 
 Regras **implementadas hoje**. Decisões aprovadas: P1–P8 (2026-12-03), sobre o modelo do [ADR-0004](adr/0004-progressao-por-ledger-append-only.md).
 Valores são **configuração** (tabelas `reward_rule`, `level_curve`, `progression_setting`), não código fixo.
@@ -32,6 +32,8 @@ Valores são **configuração** (tabelas `reward_rule`, `level_curve`, `progress
 |---|---|---|
 | `daily_streak` ("Dia com atividade") | Pelo menos 1 atividade válida (não estornada, com XP) no dia — não exige dias seguidos | Disciplina +3, uma vez por dia |
 | `new_discipline` | Primeira atividade válida numa disciplina | Adaptabilidade +5 |
+| `skill_unlocked` (Fase 3) | Habilidade desbloqueada | Capacidade técnica +3 |
+| `skill_mastered` (Fase 3) | Habilidade dominada | Conhecimento +3, Resolução de problemas +3 |
 
 Se a atividade que justificou um bônus for estornada, o bônus recebe um lançamento **negativo** (nunca é apagado). Se depois voltar a valer, entra um lançamento novo com outro número de sequência no `op_id`.
 
@@ -60,7 +62,7 @@ Assistente de 7 etapas: nome, objetivos (curto/médio/longo prazo), áreas de in
 
 ## Ranks (P6)
 
-Só o Rank E é obtido nesta fase. A tela **Reavaliação** já mostra os critérios do próximo rank e em que fase cada um fica disponível. O exame chega na Fase 3. XP sozinho nunca promove o rank.
+O Rank E vem do Despertar. Desde a Fase 3 o Rank D é obtido pelo exame de Reavaliação (regras em [learning.md](learning.md#reavaliação-l9)); os critérios do Rank C em diante dependem de fases futuras. XP sozinho nunca promove o rank.
 
 ## Catálogo (P7)
 

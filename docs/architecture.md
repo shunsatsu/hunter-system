@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 2). Regras de progressão: [progression.md](progression.md).
+Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 3). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md).
 
 ## Camadas
 
@@ -28,9 +28,13 @@ src/hunter_system/
 ├── domain/
 │   ├── levels.py            LevelCurve: XP por nível, progresso dentro do nível
 │   ├── attributes.py        atributos, valor exibido 10+⌊√pontos⌋, Inteligência derivada
-│   └── ranks.py             critérios E→S e avaliação (com fase em que cada critério chega)
+│   ├── ranks.py             critérios E→S e avaliação (com fase em que cada critério chega)
+│   ├── skills.py            estados de habilidade, grupos de pré-requisitos, ordem topológica
+│   ├── study.py             caixas de Leitner, estados de conteúdo, regras de lacunas
+│   └── exam.py              sorteio equilibrado de questões, desafios, aprovação
 ├── content/
-│   └── catalog.py           9 áreas e 81 disciplinas iniciais
+│   ├── catalog.py           9 áreas e 81 disciplinas iniciais
+│   └── skills_seed.py       habilidades, perguntas e desafios originais (5 disciplinas)
 ├── bootstrap/
 │   ├── paths.py             %LOCALAPPDATA%\HunterSystem (ou HUNTER_SYSTEM_HOME)
 │   ├── logging_setup.py     logs\system.log rotativo + captura de exceções não tratadas
@@ -41,22 +45,31 @@ src/hunter_system/
 │   ├── audit.py             audit_log append-only com hash encadeado
 │   ├── backup.py            criar / validar / listar / restaurar / retenção
 │   ├── progression_repo.py  SQL de personagem, atividades, ledgers e ranks
+│   ├── learning_repo.py     SQL de habilidades, evidências, trilhas, perguntas, tentativas, lacunas
 │   └── migrations/
 │       ├── runner.py        executor versionado (PRAGMA user_version)
 │       ├── m0001_initial.py schema_migration, app_meta, audit_log + triggers
-│       └── m0002_progression.py  progressão: catálogo, personagem, regras, ledgers
+│       ├── m0002_progression.py  progressão: catálogo, personagem, regras, ledgers
+│       └── m0003_learning.py     aprendizagem: habilidades, evidências, estudo, Reavaliação
 ├── services/
 │   ├── system_service.py    startup, status, backup, restauração (com auditoria)
-│   └── progression_service.py  Despertar, atividades, estornos, histórico, rank
+│   ├── progression_service.py  Despertar, atividades, estornos, histórico, rank (award_activity)
+│   ├── skill_states.py      estados calculados + bônus de desbloqueio/domínio
+│   ├── learning_service.py  habilidades, evidências, questionários, revisões, trilhas, lacunas
+│   ├── reevaluation_service.py  exame de Reavaliação
+│   └── container.py         build_services(): monta todos os serviços
 ├── i18n/                    t("chave") + catálogo pt_BR
 └── ui/
     ├── async_bridge.py      entrega resultados de Futures na thread da interface
     ├── theme.py             tokens de cor + QSS (ícones em ui/assets/*.svg)
     ├── formatting.py        datas locais e tamanhos em pt-BR
-    ├── main_window.py       navegação lateral e orquestração dos diálogos
-    ├── dialogs/             Despertar, registrar atividade, nova disciplina, mensagem do Sistema
-    └── pages/               painel, personagem, disciplinas, histórico, reavaliação,
-                             backup, configurações e páginas "em breve" (missões, habilidades)
+    ├── main_window.py       moldura, navegação e ganchos de diálogo (_ask_*, _show_*, _confirm)
+    ├── controllers/         progression, backup, learning, reevaluation (decisão L10)
+    ├── widgets/skill_tree.py  árvore de habilidades (QGraphicsView)
+    ├── dialogs/             Despertar, atividade, disciplina, evidência, habilidade, pergunta,
+    │                        trilha, conteúdo, lacuna, questionário, exame, detalhe da disciplina
+    └── pages/               painel, personagem, habilidades, trilhas, revisões, disciplinas,
+                             histórico, reavaliação, backup, configurações; "em breve": missões
 ```
 
 ## Fluxo de inicialização
@@ -65,13 +78,14 @@ src/hunter_system/
 2. Configura logs e o tratador de exceções não tratadas.
 3. Obtém a **trava de instância única** (`system.lock`). Se outra instância estiver aberta, avisa e sai.
 4. Carrega `settings.json` (arquivo corrompido é preservado e os padrões são usados).
-5. Cria `DatabaseGateway` → `SystemService` + `ProgressionService` → `MainWindow`.
+5. Cria `DatabaseGateway` → `build_services()` (sistema, progressão, aprendizagem, Reavaliação) → `MainWindow`.
+   A janela cria um controlador por área; cada um liga os sinais das páginas aos serviços.
 6. `SystemService.startup()` roda na thread do banco:
    `quick_check` → migrações (com backup antes, se o banco já existia) → evento de auditoria → backup automático diário + retenção.
 7. A janela recebe o resultado pela `async_bridge` e atualiza as páginas.
 8. Se ainda não houve Despertar, a janela oferece o assistente.
 
-## Banco de dados (versão 2)
+## Banco de dados (versão 3)
 
 Todas as tabelas são `STRICT`; `foreign_keys=ON`.
 
@@ -99,7 +113,21 @@ Todas as tabelas são `STRICT`; `foreign_keys=ON`.
 
 Triggers impedem UPDATE/DELETE em `audit_log`, ledgers e `rank_history`; em `activity` só a marcação de estorno é aceita.
 
-Eventos de auditoria: `database.created`, `database.migrated`, `backup.created`, `backup.restored`, `awakening.completed`, `rank.achieved`, `activity.registered`, `level.increased`, `activity.reversed`, `catalog.discipline_added`, `progression.daily_cap_changed`.
+**Migração 0003 — aprendizagem** (detalhes em [learning.md](learning.md))
+
+| Tabela | Finalidade |
+|---|---|
+| `skill`, `skill_prerequisite` | Habilidades (semente `{disciplina}.{chave}` ou `custom.{uuid}`) e grupos de pré-requisitos |
+| `evidence` | Evidências nível 1–3; estorno único, nunca apagadas |
+| `track`, `content`, `content_event` | Trilhas, conteúdos e eventos `started`/`studied` (únicos por conteúdo) |
+| `question` | Perguntas de múltipla escolha (2–6 opções, JSON) |
+| `attempt`, `answer` | Questionários, revisões e exames com cada resposta (append-only) |
+| `gap_note` | Lacunas registradas pelo usuário; encerramento único |
+| `reevaluation` | Tentativas do exame: plano e resultado (imutável depois de concluída) |
+
+O estado das habilidades não é gravado: é calculado a partir de `evidence`, `content_event` e `attempt`.
+
+Eventos de auditoria: `database.created`, `database.migrated`, `backup.created`, `backup.restored`, `awakening.completed`, `rank.achieved`, `activity.registered`, `level.increased`, `activity.reversed`, `catalog.discipline_added`, `progression.daily_cap_changed` e os da Fase 3 (lista em [learning.md](learning.md#eventos-de-auditoria)).
 
 ## Configurações (`settings\settings.json`)
 
@@ -115,7 +143,7 @@ Eventos de auditoria: `database.created`, `database.migrated`, `backup.created`,
 ```
 tests/unit/          caminhos, configurações, curvas, atributos, ranks
 tests/integration/   banco, transações, migrações, auditoria, backup, gateway, serviços (sistema e progressão)
-tests/ui/            janela principal, diálogos e páginas de progressão (pytest-qt)
+tests/ui/            janela principal, diálogos e páginas (progressão e aprendizagem), via ganchos (pytest-qt)
 ```
 
 Uma fixture automática aponta `HUNTER_SYSTEM_HOME` para uma pasta temporária em **todos** os testes.

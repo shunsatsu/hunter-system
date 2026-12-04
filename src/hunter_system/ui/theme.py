@@ -20,6 +20,7 @@ class Tokens:
     text_muted: str = "#8aa4bf"
     danger: str = "#f87171"
     success: str = "#4ade80"
+    gold: str = "#facc15"
     font: str = "'Segoe UI', 'Segoe UI Variable', sans-serif"
 
 
@@ -37,6 +38,8 @@ QMainWindow, QWidget#root {{ background: {tk.bg}; }}
 QFrame#sidebar {{ background: {tk.surface_solid}; border-right: 1px solid {tk.border}; }}
 QLabel#brand {{ color: {tk.accent}; font-size: 20px; font-weight: 600; letter-spacing: 3px; padding: 18px 12px; }}
 QListWidget#nav {{ background: transparent; border: none; outline: 0; }}
+QListWidget#plainList::item {{ padding: 8px 10px; }}
+QListWidget#plainList::item:selected {{ background: rgba(34, 211, 238, 0.18); color: {tk.text}; }}
 QListWidget#nav::item {{ padding: 10px 16px; border-left: 3px solid transparent; color: {tk.text_muted}; }}
 QListWidget#nav::item:hover {{ color: {tk.text}; }}
 QListWidget#nav::item:selected {{ color: {tk.text}; background: rgba(34, 211, 238, 0.10); border-left: 3px solid {tk.accent}; }}
@@ -54,7 +57,8 @@ QPushButton:hover {{ border-color: {tk.accent}; }}
 QPushButton:focus {{ border-color: {tk.accent}; }}
 QPushButton:disabled {{ color: {tk.text_muted}; border-color: {tk.border}; }}
 QPushButton#primary {{ border-color: {tk.accent}; color: {tk.accent}; }}
-QTableWidget, QListWidget#events {{
+QPushButton#primary:disabled {{ color: {tk.text_muted}; border-color: {tk.border}; }}
+QTableWidget, QListWidget#events, QListWidget#plainList {{
     background: {tk.surface_solid}; border: 1px solid {tk.border}; border-radius: 6px;
     gridline-color: {tk.border}; selection-background-color: rgba(34, 211, 238, 0.18);
 }}

@@ -44,3 +44,9 @@ Decisões P1–P8 aprovadas e implementadas na migração 0002; detalhes em [doc
 - Teto diário de XP manual (P2): a atividade acima do teto rende **parcialmente** o XP que cabe; com 0 XP, não rende atributos.
 - Curva de disciplina: base 50 (`50 × n^1.5`).
 - Rank E é o único obtido nesta fase; os demais critérios aparecem com a fase em que ficam disponíveis.
+
+## Nota de implementação (Fase 3, 2026-12-04)
+Decisões L1–L10; detalhes em [docs/learning.md](../learning.md).
+- Todo XP da aprendizagem passa por `award_activity` (o mesmo caminho e teto diário das atividades manuais), com IDs determinísticos (uuid5) para conceder uma única vez.
+- Estados de habilidade não são gravados: são derivados de evidências, eventos de estudo e tentativas. Os bônus `skill_unlocked` e `skill_mastered` são reconciliados como os demais (lançamento negativo se o estado cair).
+- Rank D passa a ser obtido pelo exame de Reavaliação, que não concede XP.

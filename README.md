@@ -2,12 +2,13 @@
 
 Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Informação, com progressão inspirada em RPGs: XP, níveis, ranks, habilidades, missões e evidências práticas. Local-first e offline-first.
 
-**Estado atual:** Fase 2 — Despertar e progressão (aguardando validação do usuário).
-Fase 1 (fundação: banco, auditoria, backup) concluída. A Fase 2 adiciona: Despertar, personagem, registro de atividades com XP e atributos, níveis geral e por disciplina, histórico com estornos e Rank E.
+**Estado atual:** Fase 3 — Habilidades, estudo e Reavaliação (aguardando validação do usuário).
+Fases 1 (fundação) e 2 (Despertar e progressão) concluídas. A Fase 3 adiciona: árvore de habilidades com estados calculados por evidências, questionários, trilhas de conteúdo, revisões espaçadas, lacunas, detalhe por disciplina e o exame de Reavaliação para o Rank D.
 
 ## Documentação
 - [Arquitetura](docs/architecture.md)
 - [Regras de progressão](docs/progression.md)
+- [Aprendizagem: habilidades, estudo e Reavaliação](docs/learning.md)
 - [Backup e restauração](docs/backup.md)
 - [Compatibilidade validada da stack](docs/compatibility.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/README.md)

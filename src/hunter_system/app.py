@@ -15,8 +15,7 @@ from hunter_system.bootstrap.paths import resolve_paths
 from hunter_system.bootstrap.settings import SettingsStore
 from hunter_system.i18n import t
 from hunter_system.persistence.gateway import DatabaseGateway
-from hunter_system.services.progression_service import ProgressionService
-from hunter_system.services.system_service import SystemService
+from hunter_system.services.container import build_services
 from hunter_system.ui.main_window import MainWindow
 from hunter_system.ui.theme import build_qss
 
@@ -58,9 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     app.setStyleSheet(build_qss(store.current))
 
     gateway = DatabaseGateway(paths.db)
-    service = SystemService(paths, gateway, lambda: store.current)
-    progression = ProgressionService(gateway)
-    window = MainWindow(service, progression, store, paths)
+    services = build_services(paths, gateway, lambda: store.current)
+    window = MainWindow(services, store, paths)
     window.show()
     for warning in warnings:
         window.statusBar().showMessage(t("app.settings_warning", detail=warning), 10000)

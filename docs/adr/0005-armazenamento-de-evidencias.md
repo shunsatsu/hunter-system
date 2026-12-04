@@ -22,3 +22,6 @@ Opção 1. O original nunca é movido nem alterado. A tabela `attachment` guarda
 
 ## Revisão futura
 Se o volume de anexos ficar grande, avaliar compressão ou opção de "apenas referenciar" por arquivo.
+
+## Nota de implementação (Fase 3, 2026-12-04)
+A migração 0003 criou só a parte estruturada (decisão L3): `evidence` com tipo, nível 1–3, descrição, data, link e origem, ligada diretamente a uma habilidade (`skill_id`), com estorno único. Ainda **não existem** `attachment` nem `evidence_link`: anexos e o vínculo com missões e projetos chegam na Fase 4; o nível 4 (validação externa), na Fase 6.

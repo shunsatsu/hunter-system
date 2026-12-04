@@ -7,8 +7,7 @@ import pytest
 from hunter_system.bootstrap.paths import AppPaths
 from hunter_system.bootstrap.settings import SettingsStore
 from hunter_system.persistence.gateway import DatabaseGateway
-from hunter_system.services.progression_service import ProgressionService
-from hunter_system.services.system_service import SystemService
+from hunter_system.services.container import build_services
 from hunter_system.ui.main_window import MainWindow
 
 
@@ -36,9 +35,7 @@ def window(qtbot, app_paths: AppPaths, monkeypatch: pytest.MonkeyPatch, messages
     store = SettingsStore(app_paths.settings_file)
     store.load()
     gw = DatabaseGateway(app_paths.db)
-    win = MainWindow(
-        SystemService(app_paths, gw, lambda: store.current), ProgressionService(gw), store, app_paths
-    )
+    win = MainWindow(build_services(app_paths, gw, lambda: store.current), store, app_paths)
     win.offer_awakening_on_startup = False
     # Nenhum diálogo modal pode abrir durante os testes.
     monkeypatch.setattr(win, "_show_info", lambda text: None)
@@ -50,4 +47,5 @@ def window(qtbot, app_paths: AppPaths, monkeypatch: pytest.MonkeyPatch, messages
         win.start()
     assert blocker.args == [True]
     yield win
+    win.close()
     gw.shutdown()

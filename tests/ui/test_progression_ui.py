@@ -110,19 +110,20 @@ def test_daily_cap_setting(window: MainWindow, qtbot) -> None:
     qtbot.waitUntil(lambda: window._overview is not None and window._overview.daily_cap == 300, timeout=5000)
 
 
-def test_reevaluation_shows_future_phase_criteria(window: MainWindow, qtbot, monkeypatch) -> None:
+def test_reevaluation_shows_rank_d_criteria(window: MainWindow, qtbot, monkeypatch) -> None:
     _awaken(window, qtbot, monkeypatch)
     table = window.reevaluation_page.table
     qtbot.waitUntil(lambda: table.rowCount() == 2, timeout=5000)
     statuses = [table.item(r, 3).text() for r in range(2)]
-    assert statuses == ["Disponível na Fase 3", "Disponível na Fase 4"]
+    assert statuses == ["Pendente", "Pendente"]
     assert not window.reevaluation_page.start_btn.isEnabled()
+    assert window.reevaluation_page.blockers.text()
 
 
 # ------------------------------------------------------------------ diálogos isolados
 @pytest.fixture
 def catalog(window: MainWindow) -> Catalog:
-    return window._progression.catalog().result()
+    return window.services.progression.catalog().result()
 
 
 def test_awakening_dialog_validates_and_collects(qtbot, catalog: Catalog) -> None:
@@ -154,8 +155,8 @@ def test_awakening_dialog_validates_and_collects(qtbot, catalog: Catalog) -> Non
 
 
 def test_activity_dialog_collects(qtbot, catalog: Catalog, window: MainWindow) -> None:
-    rules = window._progression.activity_rules().result()
-    overview = window._progression.overview().result()
+    rules = window.services.progression.activity_rules().result()
+    overview = window.services.progression.overview().result()
     dlg = ActivityDialog(rules, catalog, overview)
     qtbot.addWidget(dlg)
     dlg.save_btn.click()

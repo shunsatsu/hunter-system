@@ -10,7 +10,7 @@ Regras aprovadas (ADR-0004 + decisões P1–P8 da Fase 2):
   única atividade que os justificava, eles são estornados também.
 - Correção só por estorno: lançamentos negativos; nada é apagado.
 - Despertar não dá XP; a autoavaliação não altera nível, XP nem atributos.
-- Só o rank E é concedido nesta fase, pelo Despertar.
+- O rank E vem do Despertar; os seguintes, só pelo exame de Reavaliação (Fase 3).
 - Repetir uma operação com o mesmo identificador não concede nada de novo.
 """
 
@@ -33,6 +33,7 @@ from hunter_system.persistence import audit
 from hunter_system.persistence import progression_repo as repo
 from hunter_system.persistence.db import transaction
 from hunter_system.persistence.gateway import DatabaseGateway
+from hunter_system.services import skill_states
 
 log = logging.getLogger(__name__)
 
@@ -355,6 +356,19 @@ def _criteria_snapshot(evaluation: ranks.RankEvaluation) -> list[dict[str, objec
 
 
 def _register_activity(conn: sqlite3.Connection, data: ActivityInput, today: date) -> ActivityResult:
+    with transaction(conn):
+        return award_activity(conn, data, today, origin="user")
+
+
+def award_activity(conn: sqlite3.Connection, data: ActivityInput, today: date, *, origin: str) -> ActivityResult:
+    """Registra uma atividade e concede XP/atributos. DEVE rodar dentro de uma transação.
+
+    É o único caminho de concessão de XP: o registro manual e as ações de estudo
+    (conteúdo estudado, revisão, questionário aprovado) passam por aqui, com o
+    mesmo teto diário, os mesmos bônus e o mesmo estorno.
+    """
+    if not conn.in_transaction:
+        raise RuntimeError("award_activity exige uma transação aberta.")
     title = _clean(data.title, "título", max_len=200)
     notes = _clean(data.notes, "observações", max_len=2000, required=False)
     if data.duration_min is not None and not 1 <= data.duration_min <= 1440:
@@ -368,108 +382,107 @@ def _register_activity(conn: sqlite3.Connection, data: ActivityInput, today: dat
     except ValueError as exc:
         raise ProgressionError("Identificador de operação inválido.") from exc
 
-    with transaction(conn):
-        existing = repo.activity_by_uuid(conn, data.request_id)
-        if existing is not None:
-            return ActivityResult(
-                activity_uuid=existing.uuid,
-                duplicate=True,
-                rule_name=existing.rule_name,
-                rule_xp=existing.rule_xp,
-                xp_awarded=existing.xp_awarded,
-                capped=existing.capped,
-            )
-        if repo.get_character(conn) is None:
-            raise ProgressionError("Conclua o Despertar antes de registrar atividades.")
-        rule = repo.active_rule(conn, data.rule_code)
-        if rule is None or rule.kind != "activity":
-            raise ProgressionError("Tipo de atividade desconhecido.")
-        discipline = None
-        if data.discipline_id is not None:
-            discipline = repo.get_discipline(conn, data.discipline_id)
-            if discipline is None:
-                raise ProgressionError("Disciplina inexistente.")
-
-        general_curve = repo.active_curve(conn, "general")
-        discipline_curve = repo.active_curve(conn, "discipline")
-        level_before = general_curve.progress(repo.total_xp(conn)).level
-        disc_before = (
-            discipline_curve.progress(repo.discipline_xp(conn, discipline.id)).level if discipline else None
+    existing = repo.activity_by_uuid(conn, data.request_id)
+    if existing is not None:
+        return ActivityResult(
+            activity_uuid=existing.uuid,
+            duplicate=True,
+            rule_name=existing.rule_name,
+            rule_xp=existing.rule_xp,
+            xp_awarded=existing.xp_awarded,
+            capped=existing.capped,
         )
+    if repo.get_character(conn) is None:
+        raise ProgressionError("Conclua o Despertar antes de registrar atividades.")
+    rule = repo.active_rule(conn, data.rule_code)
+    if rule is None or rule.kind != "activity":
+        raise ProgressionError("Tipo de atividade desconhecido.")
+    discipline = None
+    if data.discipline_id is not None:
+        discipline = repo.get_discipline(conn, data.discipline_id)
+        if discipline is None:
+            raise ProgressionError("Disciplina inexistente.")
 
-        day = data.occurred_on.isoformat()
-        cap = _daily_cap(conn)
-        if cap > 0:
-            awarded = max(0, min(rule.xp, cap - repo.manual_xp_on_day(conn, day)))
-        else:
-            awarded = rule.xp
-        capped = awarded < rule.xp
+    general_curve = repo.active_curve(conn, "general")
+    discipline_curve = repo.active_curve(conn, "discipline")
+    level_before = general_curve.progress(repo.total_xp(conn)).level
+    disc_before = (
+        discipline_curve.progress(repo.discipline_xp(conn, discipline.id)).level if discipline else None
+    )
 
-        repo.insert_activity(
+    day = data.occurred_on.isoformat()
+    cap = _daily_cap(conn)
+    if cap > 0:
+        awarded = max(0, min(rule.xp, cap - repo.manual_xp_on_day(conn, day)))
+    else:
+        awarded = rule.xp
+    capped = awarded < rule.xp
+
+    repo.insert_activity(
+        conn,
+        activity_uuid=data.request_id,
+        occurred_on=day,
+        recorded_at=iso_now(),
+        rule=rule,
+        discipline_id=discipline.id if discipline else None,
+        title=title,
+        notes=notes,
+        duration_min=data.duration_min,
+        xp_awarded=awarded,
+        capped=capped,
+    )
+
+    gains: dict[str, int] = {}
+    if awarded > 0:
+        reason = f"{rule.name}: {title}" + (" (limitado pelo teto diário)" if capped else "")
+        repo.insert_xp(
             conn,
-            activity_uuid=data.request_id,
-            occurred_on=day,
-            recorded_at=iso_now(),
-            rule=rule,
+            op_id=f"activity:{data.request_id}:xp",
+            amount=awarded,
             discipline_id=discipline.id if discipline else None,
-            title=title,
-            notes=notes,
-            duration_min=data.duration_min,
-            xp_awarded=awarded,
-            capped=capped,
+            source_type="activity",
+            source_ref=data.request_id,
+            rule_code=rule.code,
+            rule_version=rule.version,
+            reason=reason,
         )
-
-        gains: dict[str, int] = {}
-        if awarded > 0:
-            reason = f"{rule.name}: {title}" + (" (limitado pelo teto diário)" if capped else "")
-            repo.insert_xp(
+        for attribute, pts in rule.attributes.items():
+            repo.insert_attribute(
                 conn,
-                op_id=f"activity:{data.request_id}:xp",
-                amount=awarded,
-                discipline_id=discipline.id if discipline else None,
+                op_id=f"activity:{data.request_id}:attr:{attribute}",
+                attribute=attribute,
+                points=pts,
                 source_type="activity",
                 source_ref=data.request_id,
                 rule_code=rule.code,
                 rule_version=rule.version,
-                reason=reason,
+                reason=f"{rule.name}: {title}",
             )
-            for attribute, pts in rule.attributes.items():
-                repo.insert_attribute(
-                    conn,
-                    op_id=f"activity:{data.request_id}:attr:{attribute}",
-                    attribute=attribute,
-                    points=pts,
-                    source_type="activity",
-                    source_ref=data.request_id,
-                    rule_code=rule.code,
-                    rule_version=rule.version,
-                    reason=f"{rule.name}: {title}",
-                )
-                gains[attribute] = gains.get(attribute, 0) + pts
-        for attribute, delta in _reconcile_bonuses(conn, day=day, discipline=discipline).items():
-            gains[attribute] = gains.get(attribute, 0) + delta
+            gains[attribute] = gains.get(attribute, 0) + pts
+    for attribute, delta in _reconcile_bonuses(conn, day=day, discipline=discipline).items():
+        gains[attribute] = gains.get(attribute, 0) + delta
 
+    audit.append_event(
+        conn,
+        event_type="activity.registered",
+        origin=origin,
+        payload={
+            "activity": data.request_id,
+            "rule": f"{rule.code}@{rule.version}",
+            "xp_awarded": awarded,
+            "capped": capped,
+            "discipline": discipline.uuid if discipline else None,
+        },
+    )
+
+    level_after = general_curve.progress(repo.total_xp(conn)).level
+    disc_after = (
+        discipline_curve.progress(repo.discipline_xp(conn, discipline.id)).level if discipline else None
+    )
+    if level_after > level_before:
         audit.append_event(
-            conn,
-            event_type="activity.registered",
-            origin="user",
-            payload={
-                "activity": data.request_id,
-                "rule": f"{rule.code}@{rule.version}",
-                "xp_awarded": awarded,
-                "capped": capped,
-                "discipline": discipline.uuid if discipline else None,
-            },
+            conn, event_type="level.increased", origin="system", payload={"from": level_before, "to": level_after}
         )
-
-        level_after = general_curve.progress(repo.total_xp(conn)).level
-        disc_after = (
-            discipline_curve.progress(repo.discipline_xp(conn, discipline.id)).level if discipline else None
-        )
-        if level_after > level_before:
-            audit.append_event(
-                conn, event_type="level.increased", origin="system", payload={"from": level_before, "to": level_after}
-            )
 
     return ActivityResult(
         activity_uuid=data.request_id,
@@ -491,11 +504,11 @@ def _reconcile_bonuses(
     conn: sqlite3.Connection, *, day: str, discipline: repo.Discipline | None
 ) -> dict[str, int]:
     changes: dict[str, int] = {}
-    _reconcile_bonus(
+    reconcile_bonus(
         conn, "daily_streak", day, repo.has_rewarded_activity(conn, day=day), f"Dia com atividade: {day}", changes
     )
     if discipline is not None:
-        _reconcile_bonus(
+        reconcile_bonus(
             conn,
             "new_discipline",
             discipline.uuid,
@@ -506,7 +519,7 @@ def _reconcile_bonuses(
     return changes
 
 
-def _reconcile_bonus(
+def reconcile_bonus(
     conn: sqlite3.Connection, rule_code: str, ref: str, should_have: bool, reason: str, changes: dict[str, int]
 ) -> None:
     """Garante que o bônus `rule_code` para `ref` exista se e somente se `should_have`."""
@@ -610,16 +623,10 @@ def _disciplines_progress(conn: sqlite3.Connection) -> list[DisciplineProgress]:
     return items
 
 
-def _rank_facts(conn: sqlite3.Connection) -> ranks.RankFacts:
-    curve = repo.active_curve(conn, "discipline")
-    level5 = sum(1 for total in repo.xp_by_discipline(conn).values() if curve.progress(total).level >= 5)
-    return ranks.RankFacts(awakened=repo.get_character(conn) is not None, disciplines_level5=level5)
-
-
 def _rank_status(conn: sqlite3.Connection) -> RankStatus:
     current = repo.current_rank(conn)
     target = ranks.next_rank(current)
-    evaluation = ranks.evaluate(target, _rank_facts(conn)) if target else None
+    evaluation = ranks.evaluate(target, skill_states.rank_facts(conn)) if target else None
     return RankStatus(current=current, next_rank=target, evaluation=evaluation)
 
 

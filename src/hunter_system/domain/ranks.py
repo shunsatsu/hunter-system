@@ -4,8 +4,8 @@ O rank nunca depende só de XP. Cada critério declara a fase do projeto em que 
 dado que ele mede passa a existir; critérios de fases futuras aparecem como
 "indisponível por enquanto" — transparentes, mas impossíveis de cumprir ainda.
 
-Nesta fase só o rank E é concedido (pelo Despertar). Promoções para D ou acima
-exigirão o exame de Reavaliação (Fase 3).
+O rank E é concedido pelo Despertar. Promoções para D ou acima exigem os critérios
+cumpridos E aprovação no exame de Reavaliação (Fase 3, decisão L9).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 RANKS: tuple[str, ...] = ("E", "D", "C", "B", "A", "S")
-IMPLEMENTED_PHASE = 2
+IMPLEMENTED_PHASE = 3
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ RANK_CRITERIA: dict[str, tuple[CriterionDef, ...]] = {
     "E": (CriterionDef("awakened", "Concluir o Despertar", 1, "awakened", 2),),
     "D": (
         CriterionDef("skills", "Habilidades desbloqueadas com evidência nível 2 ou mais", 5, "skills_unlocked_ev2", 3),
-        CriterionDef("projects", "Projeto ou laboratório concluído", 1, "projects_or_labs", 4),
+        CriterionDef("projects", "Laboratório ou projeto registrado como evidência (nível 3)", 1, "projects_or_labs", 3),
     ),
     "C": (
         CriterionDef("disciplines", "Disciplinas no nível 5 ou mais", 2, "disciplines_level5", 2),

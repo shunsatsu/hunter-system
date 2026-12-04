@@ -31,3 +31,6 @@ Mantém o código simples o bastante para uma pessoa e organizado o bastante par
 
 ## Revisão futura
 Se surgir sincronização entre dispositivos ou uso multiusuário, reavaliar um serviço separado.
+
+## Nota de implementação (Fase 3, 2026-12-04)
+Decisão L10: a `MainWindow` foi dividida em controladores (`ui/controllers/`: progressão, backup, aprendizagem, Reavaliação). A janela mantém a moldura, a navegação e os ganchos de diálogo; os serviços são montados em `services/container.py`. Resultados que chegam depois de a janela fechar são descartados.

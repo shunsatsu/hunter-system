@@ -34,11 +34,16 @@ def test_rank_e_requires_awakening() -> None:
     assert ranks.evaluate("E", ranks.RankFacts(awakened=True)).all_met
 
 
-def test_rank_d_is_blocked_by_future_phases() -> None:
+def test_rank_d_criteria_are_available_in_phase_3() -> None:
     ev = ranks.evaluate("D", ranks.RankFacts(awakened=True, disciplines_level5=99))
-    assert not ev.all_met
-    assert ev.blocked_by_future_phase
-    assert all(not c.available for c in ev.criteria)
+    assert not ev.all_met and not ev.blocked_by_future_phase
+    met = ranks.evaluate("D", ranks.RankFacts(skills_unlocked_ev2=5, projects_or_labs=1))
+    assert met.all_met
+
+
+def test_rank_c_still_needs_phase_4() -> None:
+    ev = ranks.evaluate("C", ranks.RankFacts(disciplines_level5=9, skills_mastered_ev3=9, dungeons_completed=0))
+    assert ev.blocked_by_future_phase and not ev.all_met
 
 
 def test_rank_c_discipline_criterion_is_available_now() -> None:

@@ -350,4 +350,6 @@ def test_rank_status_after_awakening(svc: ProgressionService) -> None:
     _awaken(svc)
     status = svc.rank_status().result()
     assert status.current == "E" and status.next_rank == "D"
-    assert status.evaluation is not None and status.evaluation.blocked_by_future_phase
+    # Fase 3 (L9): os critérios do Rank D já podem ser cumpridos, mas ainda não foram.
+    assert status.evaluation is not None and not status.evaluation.blocked_by_future_phase
+    assert not status.evaluation.all_met
