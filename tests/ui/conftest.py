@@ -49,6 +49,9 @@ def window(qtbot, app_paths: AppPaths, monkeypatch: pytest.MonkeyPatch, messages
     # Área central e avisos discretos são capturados juntos (a prioridade fica em messages.kinds).
     monkeypatch.setattr(win, "_show_system_message", messages)
     monkeypatch.setattr(win, "_show_toast", messages)
+    # Tutoriais da primeira visita: registrados em vez de abrir a janela.
+    win.shown_tutorials = []
+    monkeypatch.setattr(win, "_show_tutorial", win.shown_tutorials.append)
     qtbot.addWidget(win)
     win.show()
     with qtbot.waitSignal(win.startup_finished, timeout=10_000) as blocker:

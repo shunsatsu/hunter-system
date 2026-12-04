@@ -42,6 +42,7 @@ Código: `domain/notifications.py`, `persistence/migrations/m0005_notifications.
 | Ctrl+Shift+N | Notificações |
 | F5 | Recarregar os dados |
 | Esc | Fechar a mensagem central |
+| F1 | Tutorial da tela aberta |
 
 ## Configurações novas (`settings.json`)
 
@@ -50,8 +51,25 @@ Código: `domain/notifications.py`, `persistence/migrations/m0005_notifications.
 | `notifications_mode` | `all` | `all`, `important`, `silent` |
 | `toast_seconds` | `5` | 2–15 |
 | `font_scale` | `100` | 90–140 (%) |
+| `tutorials_enabled` | `true` | mostrar o tutorial na primeira visita a cada tela |
+| `tutorials_seen` | `""` | telas já apresentadas, separadas por vírgula |
 
 Valor inválido em um campo volta ao padrão **só naquele campo** (com aviso no log).
+
+## Tutoriais de uso (v0.3.0)
+
+Cada uma das 20 telas tem um tutorial curto, passo a passo (`content/tutorials.py`), numa janela não modal
+com **Anterior / Próximo / Concluir**.
+
+- **Automático:** na primeira visita a cada tela (depois que os dados carregam), o tutorial abre sozinho e a
+  tela é marcada como vista em `tutorials_seen`. Se outro diálogo estiver aberto (por exemplo, o Despertar),
+  ele não abre e espera a próxima visita.
+- **Ligar/desligar:** pela caixa "Mostrar tutoriais automaticamente…" da própria janela (grava na hora) ou em
+  **Configurações → Tutoriais** (grava ao clicar em Salvar).
+- **Rever:** o botão **"? Tutorial desta tela"** no menu lateral e a tecla **F1** mostram o tutorial da tela
+  aberta a qualquer momento, mesmo com os automáticos desligados. "Rever todos os tutoriais" limpa a lista de
+  vistos e religa os automáticos.
+- Salvar o formulário de Configurações mantém a lista de vistos; o autoteste não abre tutoriais.
 
 ## Painel
 

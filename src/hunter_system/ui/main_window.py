@@ -8,6 +8,7 @@ possam substituí-los sem abrir janelas modais.
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -39,6 +40,7 @@ from hunter_system.bootstrap.logging_setup import LOG_FILE_NAME
 from hunter_system.bootstrap.paths import AppPaths
 from hunter_system.bootstrap.settings import Settings, SettingsStore
 from hunter_system.errors import DatabaseCorruptError, HunterError
+from hunter_system.content.tutorials import Tutorial, tutorial_for
 from hunter_system.i18n import t
 from hunter_system.persistence.learning_repo import SkillRow, TrackRow
 from hunter_system.persistence.progression_repo import Area, Discipline, RewardRule
@@ -99,6 +101,7 @@ from hunter_system.ui.dialogs.practice_dialogs import (
 )
 from hunter_system.ui.dialogs.quiz_dialog import FeedbackDialog, QuizDialog
 from hunter_system.ui.dialogs.study_dialog import StudyDialog
+from hunter_system.ui.dialogs.tutorial_dialog import TutorialDialog
 from hunter_system.ui.pages.ai_page import AIPage
 from hunter_system.ui.pages.backup_page import BackupPage
 from hunter_system.ui.pages.catalog_page import CatalogPage
@@ -156,6 +159,8 @@ class MainWindow(QMainWindow):
         self._paths = paths
         self._ready = False
         self._closing = False
+        self._tutorials_ready = False  # tutoriais automáticos só depois da primeira carga de dados
+        self._tutorial_dialog: TutorialDialog | None = None
         self._overview: CharacterOverview | None = None
         self._awakening_offered = False
         self.offer_awakening_on_startup = True
@@ -177,6 +182,9 @@ class MainWindow(QMainWindow):
         self.nav = QListWidget(objectName="nav")
         self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         side.addWidget(self.nav, 1)
+        self.tutorial_btn = QPushButton(t("tutorial.button"), objectName="bell")
+        self.tutorial_btn.setToolTip(t("tutorial.button_tip"))
+        side.addWidget(self.tutorial_btn)
         self.bell = QPushButton(objectName="bell")
         self.bell.setToolTip(t("notifications.bell_tip"))
         side.addWidget(self.bell)
@@ -234,6 +242,8 @@ class MainWindow(QMainWindow):
         self.toasts = ToastHost(root)
         self.toasts.opened.connect(lambda: self.show_page("notifications"))
         self.bell.clicked.connect(lambda: self.show_page("notifications"))
+        self.tutorial_btn.clicked.connect(lambda: self.show_tutorial())
+        self.refreshed.connect(self._on_first_refresh)
         self._accent: str | None = None
         self._set_unread(0)
         self._install_shortcuts()
@@ -268,6 +278,7 @@ class MainWindow(QMainWindow):
         self.backup_page.restore_file_requested.connect(self.backup.restore_from_file)
         self.backup_page.open_folder_requested.connect(self.backup.open_folder)
         self.settings_page.save_requested.connect(self.save_settings)
+        self.settings_page.tutorials_reset_requested.connect(self.reset_tutorials)
         self.settings_page.daily_cap_save_requested.connect(self.progression.save_daily_cap)
         self.character_page.awaken_requested.connect(self.start_awakening)
         self.character_page.activity_requested.connect(self.register_activity)
@@ -304,6 +315,7 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(widget)
         if key == "notifications" and self._ready:
             self.notifications.refresh()
+        self._maybe_tutorial(key)
         if key == "security" and self._ready:
             self.security.load_audit()
             self.security.review()
@@ -325,6 +337,7 @@ class MainWindow(QMainWindow):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda k=key: self.show_page(k))
         QShortcut(QKeySequence("Ctrl+Shift+N"), self, activated=lambda: self.show_page("notifications"))
         QShortcut(QKeySequence("F5"), self, activated=self.refresh)
+        QShortcut(QKeySequence("F1"), self, activated=lambda: self.show_tutorial())
         QShortcut(QKeySequence("Escape"), self, activated=self.overlay.dismiss)
 
     def _motion(self) -> Motion:
@@ -432,8 +445,59 @@ class MainWindow(QMainWindow):
         log.error("Operação em segundo plano falhou", exc_info=exc)
         self.statusBar().showMessage(self._describe(exc), 10000)
 
+    # ---------------------------------------------------------- tutoriais
+    def _on_first_refresh(self) -> None:
+        if not self._tutorials_ready:
+            self._tutorials_ready = True
+            self._maybe_tutorial(self.current_page_key())
+
+    def _maybe_tutorial(self, key: str) -> None:
+        """Primeira visita a uma tela: mostra o tutorial (se ligado em Configurações)."""
+        if not self._tutorials_ready or self._closing:
+            return
+        current = self._store.current
+        tutorial = tutorial_for(key)
+        if tutorial is None or not current.tutorials_enabled or key in current.seen_tutorials():
+            return
+        if QApplication.activeModalWidget() is not None:
+            return  # outro diálogo está aberto (ex.: Despertar): mostra na próxima visita
+        self._show_tutorial(tutorial)
+        self._store_tutorials(current.with_tutorial_seen(key))
+
+    def show_tutorial(self, key: str | None = None) -> None:
+        """Botão "Tutorial" / F1: mostra o tutorial da tela, mesmo com os automáticos desligados."""
+        tutorial = tutorial_for(key or self.current_page_key())
+        if tutorial is not None:
+            self._show_tutorial(tutorial)
+
+    def _show_tutorial(self, tutorial: Tutorial) -> None:
+        if self._tutorial_dialog is not None:
+            self._tutorial_dialog.close()
+        dialog = TutorialDialog(tutorial, self._store.current.tutorials_enabled, self)
+        dialog.auto_changed.connect(self.set_tutorials_enabled)
+        dialog.destroyed.connect(lambda: setattr(self, "_tutorial_dialog", None))
+        self._tutorial_dialog = dialog
+        dialog.show()
+
+    def set_tutorials_enabled(self, enabled: bool) -> None:
+        self._store_tutorials(replace(self._store.current, tutorials_enabled=enabled))
+        self.settings_page.set_tutorials_enabled(enabled)
+
+    def reset_tutorials(self) -> None:
+        self._store_tutorials(replace(self._store.current, tutorials_seen="", tutorials_enabled=True))
+        self.settings_page.set_tutorials_enabled(True)
+        self.statusBar().showMessage(t("tutorial.reset_done"), 6000)
+
+    def _store_tutorials(self, settings: Settings) -> None:
+        try:
+            self._store.save(settings)
+        except (OSError, ValueError) as exc:
+            log.warning("Não foi possível salvar o estado dos tutoriais: %s", exc)
+
     # ---------------------------------------------------------- configurações
     def save_settings(self, settings: Settings) -> None:
+        # a lista de tutoriais já vistos não aparece no formulário: mantém a atual
+        settings = replace(settings, tutorials_seen=self._store.current.tutorials_seen)
         try:
             self._store.save(settings)
         except (OSError, ValueError) as exc:

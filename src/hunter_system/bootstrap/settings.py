@@ -42,6 +42,15 @@ class Settings:
     notifications_mode: str = "all"  # all | important | silent
     toast_seconds: int = 5
     font_scale: int = 100  # % do tamanho base
+    # v0.3.0: tutoriais de uso
+    tutorials_enabled: bool = True  # mostrar o tutorial na primeira visita a cada tela
+    tutorials_seen: str = ""  # chaves das telas já apresentadas, separadas por vírgula
+
+    def seen_tutorials(self) -> frozenset[str]:
+        return frozenset(k for k in self.tutorials_seen.split(",") if k)
+
+    def with_tutorial_seen(self, key: str) -> Settings:
+        return replace(self, tutorials_seen=",".join(sorted(self.seen_tutorials() | {key})))
 
     def problems(self) -> dict[str, str]:
         """Campo → mensagem, para cada valor fora do permitido."""
@@ -54,6 +63,8 @@ class Settings:
             found["toast_seconds"] = f"A duração dos avisos deve ficar entre {TOAST_MIN} e {TOAST_MAX} segundos."
         if not FONT_SCALE_MIN <= self.font_scale <= FONT_SCALE_MAX:
             found["font_scale"] = f"O tamanho da fonte deve ficar entre {FONT_SCALE_MIN}% e {FONT_SCALE_MAX}%."
+        if len(self.tutorials_seen) > 2000 or not all(k.replace("_", "").isalnum() for k in self.seen_tutorials()):
+            found["tutorials_seen"] = "Lista de tutoriais vistos inválida."
         return found
 
     def validated(self) -> Settings:

@@ -73,3 +73,19 @@ def test_store_updates_current_only_after_successful_save(tmp_path: Path) -> Non
     assert store.current == Settings()
     store.save(Settings(reduce_effects=True))
     assert store.current.reduce_effects is True
+
+
+def test_tutorial_fields_roundtrip_and_validation(tmp_path) -> None:  # noqa: ANN001
+    import json
+
+    from hunter_system.bootstrap.settings import Settings, load_settings, save_settings
+
+    path = tmp_path / "settings.json"
+    s = Settings().with_tutorial_seen("skills").with_tutorial_seen("dashboard")
+    assert s.tutorials_seen == "dashboard,skills" and s.tutorials_enabled
+    save_settings(path, s)
+    assert load_settings(path)[0] == s
+    path.write_text(json.dumps({"tutorials_seen": "a,<script>", "tutorials_enabled": "sim"}), encoding="utf-8")
+    loaded, warnings = load_settings(path)
+    assert loaded.tutorials_seen == "" and loaded.tutorials_enabled is True
+    assert len(warnings) == 2

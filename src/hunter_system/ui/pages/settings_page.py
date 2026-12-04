@@ -32,6 +32,7 @@ class SettingsPage(QWidget):
     save_requested = Signal(object)  # Settings
     daily_cap_save_requested = Signal(int)
     practice_save_requested = Signal(object)  # PracticeSettings
+    tutorials_reset_requested = Signal()
 
     def __init__(self, settings: Settings) -> None:
         super().__init__()
@@ -73,6 +74,18 @@ class SettingsPage(QWidget):
         nhint = QLabel(t("settings.notifications_hint"), objectName="muted")
         nhint.setWordWrap(True)
         layout.addWidget(nhint)
+
+        layout.addWidget(QLabel(t("settings.section.tutorials"), objectName="sectionTitle"))
+        trow = QHBoxLayout()
+        self.tutorials = QCheckBox(t("settings.tutorials_enabled"))
+        trow.addWidget(self.tutorials)
+        trow.addStretch(1)
+        self.tutorials_reset_btn = QPushButton(t("settings.tutorials_reset"))
+        trow.addWidget(self.tutorials_reset_btn)
+        layout.addLayout(trow)
+        thint = QLabel(t("settings.tutorials_hint"), objectName="muted")
+        thint.setWordWrap(True)
+        layout.addWidget(thint)
 
         layout.addWidget(QLabel(t("settings.section.backup"), objectName="sectionTitle"))
         self.auto_backup = QCheckBox(t("settings.auto_backup"))
@@ -147,6 +160,7 @@ class SettingsPage(QWidget):
         layout.addStretch(1)
 
         self.save_btn.clicked.connect(lambda: self.save_requested.emit(self.current()))
+        self.tutorials_reset_btn.clicked.connect(self.tutorials_reset_requested)
         self.cap_btn.clicked.connect(lambda: self.daily_cap_save_requested.emit(self.daily_cap.value()))
         self.practice_btn.clicked.connect(lambda: self.practice_save_requested.emit(self.current_practice()))
         self.set_settings(settings)
@@ -176,6 +190,10 @@ class SettingsPage(QWidget):
         self.font_scale.setValue(s.font_scale)
         self.toast_seconds.setValue(s.toast_seconds)
         self.notifications_mode.setCurrentIndex(max(0, self.notifications_mode.findData(s.notifications_mode)))
+        self.tutorials.setChecked(s.tutorials_enabled)
+
+    def set_tutorials_enabled(self, enabled: bool) -> None:
+        self.tutorials.setChecked(enabled)
 
     def current(self) -> Settings:
         return Settings(
@@ -186,4 +204,5 @@ class SettingsPage(QWidget):
             notifications_mode=self.notifications_mode.currentData(),
             toast_seconds=self.toast_seconds.value(),
             font_scale=self.font_scale.value(),
+            tutorials_enabled=self.tutorials.isChecked(),
         )

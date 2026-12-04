@@ -1126,4 +1126,23 @@ MESSAGES: dict[str, str] = {
         "confira no site antes de se inscrever. \"Registrar em Cursos\" só cria o registro planejado; "
         "concluir, anexar o certificado e registrar a evidência continua sendo com você."
     ),
+    # --- tutoriais de uso (v0.3.0)
+    "tutorial.button": "? Tutorial desta tela",
+    "tutorial.button_tip": "Mostra o passo a passo da tela aberta (F1)",
+    "tutorial.window_title": "Tutorial — {name}",
+    "tutorial.counter": "Passo {n} de {total}",
+    "tutorial.auto": "Mostrar tutoriais automaticamente na primeira visita a cada tela",
+    "tutorial.prev": "Anterior",
+    "tutorial.next": "Próximo",
+    "tutorial.finish": "Concluir",
+    "tutorial.close": "Fechar",
+    "tutorial.reset_done": "Tutoriais reiniciados: cada tela mostrará o tutorial de novo na próxima visita.",
+    "settings.section.tutorials": "Tutoriais",
+    "settings.tutorials_enabled": "Mostrar o tutorial na primeira vez que abrir cada tela",
+    "settings.tutorials_reset": "Rever todos os tutoriais",
+    "settings.tutorials_hint": (
+        "Desligado, nenhum tutorial abre sozinho; o botão \"Tutorial desta tela\" (ou F1) continua funcionando. "
+        "\"Rever todos os tutoriais\" liga os automáticos e mostra de novo cada um, na próxima visita à tela. "
+        "Clique em Salvar para gravar a caixa de seleção."
+    ),
 }

@@ -4,6 +4,8 @@ Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Info
 
 **Estado atual:** Fase 8 — Distribuição (todas as fases do plano concluídas).
 
+**Versão 0.3.0:** tutoriais de uso em todas as telas — abrem sozinhos na primeira visita (dá para desligar em Configurações → Tutoriais) e podem ser revistos pelo botão **? Tutorial desta tela** ou pela tecla **F1**. Veja [docs/visual.md](docs/visual.md#tutoriais-de-uso-v030).
+
 **Versão 0.2.0:** material de estudo real — botão **Estudar** em cada habilidade (resumo de revisão original + links das fontes oficiais) e a página **Catálogo de cursos** com cursos gratuitos com certificado (Cisco NetAcad, Microsoft Learn, AWS Skill Builder, Linux Foundation, Kaggle, Fundação Bradesco, IBM SkillsBuild…) e as certificações oficiais, com registro direto em Cursos. Veja [docs/learning.md](docs/learning.md#material-de-estudo-e-catálogo-v020).
 Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação), 4 (prática), 5 (visual e notificações), 6 (agente de IA opcional) e 7 (segurança avançada) concluídas. A Fase 8 adiciona o pacote PyInstaller (onedir) com ícone e versão, o autoteste `--self-test`, o zip de release com SHA-256, instalação/atualização/desinstalação por usuário que nunca tocam nos seus dados e o script do instalador Inno Setup.
 
