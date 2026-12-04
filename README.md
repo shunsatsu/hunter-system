@@ -20,7 +20,7 @@ Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reav
 
 ## Ambiente de desenvolvimento
 
-Pré-requisito: Python 3.14 (`py -3.14`). Todos os comandos abaixo rodam na pasta do projeto (`C:\Users\itzma\Documents\SYSTEM`).
+Pré-requisito: Python 3.14 (`py -3.14`). Todos os comandos abaixo rodam na pasta do projeto (a raiz do repositório).
 
 Criar o ambiente e instalar (uma vez):
 

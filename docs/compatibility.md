@@ -41,7 +41,7 @@ Plugins Qt incluídos: generic, iconengines, imageformats, networkinformation, p
 
 ## Como reproduzir
 
-Na pasta `C:\Users\itzma\Documents\SYSTEM\spikes\compat`:
+Na pasta `spikes\compat` (a partir da raiz do repositório):
 
 ```powershell
 ..\..\.venv\Scripts\python.exe -m pytest -v -p no:cacheprovider
