@@ -44,6 +44,32 @@ com um conteúdo por habilidade na ordem dos pré-requisitos.
 
 Você também pode criar habilidades (pré-requisitos só da mesma disciplina), perguntas (2–6 opções), trilhas e conteúdos.
 
+## Material de estudo e catálogo (v0.2.0)
+
+**Botão "Estudar"** (em Habilidades e em Trilhas): abre, para a habilidade escolhida,
+
+- um **resumo de revisão original** escrito para o SYSTEM (resumo, pontos principais, exemplo, erros comuns e
+  um teste rápido com resposta) — `content/study_notes.py`, as 51 habilidades do conteúdo inicial;
+- **fontes oficiais** para estudar o assunto completo (documentação oficial, Microsoft Learn, Pro Git em
+  português, man pages, PostgreSQL etc.), indicando se estão em português ou inglês — `content/study_sources.py`;
+- os **cursos gratuitos e certificações** relacionados à disciplina.
+
+**Página "Catálogo de cursos"** (grupo Aprendizagem): 26 itens de Cisco Networking Academy, Microsoft Learn,
+AWS Skill Builder, Linux Foundation, Python Institute, freeCodeCamp, Kaggle, Fundação Bradesco e IBM
+SkillsBuild, com custo, tipo de certificado, idioma e carga horária. O filtro "Somente gratuitos" esconde os
+exames pagos (CCNA, LFCS, PCEP, AWS Cloud Practitioner, AZ-900). "Registrar em Cursos…" abre o cadastro de
+curso já preenchido como **planejado**; você revisa e confirma.
+
+Regras:
+
+- O conteúdo vem com o app (não fica no banco; sem migração). Habilidades criadas por você não têm resumo
+  pronto, só as que vêm no conteúdo inicial.
+- Todos os links são `https`, sem parâmetros de rastreamento, e abrem no seu navegador só quando você clica.
+- Cada link e cada informação de custo/certificado foi conferida no site oficial na data registrada em
+  `VERIFIED_ON` (2026-12-04). Preços e regras de exame mudam: confira no site antes de se inscrever.
+- O SYSTEM **não valida certificados automaticamente**. Ao concluir, marque o curso como concluído, anexe o
+  certificado e registre a evidência na habilidade — o XP vem dessas ações, não do clique no link.
+
 ## Questionários e revisões (L6)
 
 - **Questionário de habilidade:** até 5 perguntas sorteadas da habilidade. Aprovação: 70% ou mais.

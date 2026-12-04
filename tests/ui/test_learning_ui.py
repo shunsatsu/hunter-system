@@ -314,3 +314,32 @@ def test_exam_dialog_warns_once_about_empty_challenges(qtbot) -> None:
     assert dialog.result() == ExamDialog.DialogCode.Accepted
     sub = dialog.submission()
     assert sub.answers == {1: 1} and sub.challenges[7].description == ""
+
+
+def test_study_dialog_from_skill(awakened: MainWindow, qtbot, monkeypatch: pytest.MonkeyPatch) -> None:
+    shown: list[tuple[str, str]] = []
+    monkeypatch.setattr(awakened, "_show_study", lambda title, html: shown.append((title, html)))
+    _select_discipline(awakened, qtbot, "Python")
+    skill = next(s for s in awakened.services.learning.skills().result() if s.code.startswith("python."))
+    page = awakened.skills_page
+    awakened.learning.load_detail(skill.id)
+    qtbot.waitUntil(lambda: page.current_skill() == skill.id, timeout=5000)
+    assert page.study_btn.isEnabled()
+    page.study_btn.click()
+    qtbot.waitUntil(lambda: bool(shown), timeout=5000)
+    title, html = shown[0]
+    assert title == skill.name
+    assert 'href="https://' in html
+
+
+def test_study_dialog_opens_only_web_links(qtbot) -> None:
+    from PySide6.QtCore import QUrl
+
+    from hunter_system.ui.dialogs.study_dialog import StudyDialog
+
+    opened: list[str] = []
+    d = StudyDialog("X", '<a href="https://learn.microsoft.com/">ok</a>', opened.append)
+    qtbot.addWidget(d)
+    d.browser.anchorClicked.emit(QUrl("https://learn.microsoft.com/"))
+    d.browser.anchorClicked.emit(QUrl("file:///C:/Windows/system32/calc.exe"))
+    assert opened == ["https://learn.microsoft.com/"]

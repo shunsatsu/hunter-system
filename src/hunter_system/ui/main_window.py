@@ -98,8 +98,10 @@ from hunter_system.ui.dialogs.practice_dialogs import (
     ProjectDialog,
 )
 from hunter_system.ui.dialogs.quiz_dialog import FeedbackDialog, QuizDialog
+from hunter_system.ui.dialogs.study_dialog import StudyDialog
 from hunter_system.ui.pages.ai_page import AIPage
 from hunter_system.ui.pages.backup_page import BackupPage
+from hunter_system.ui.pages.catalog_page import CatalogPage
 from hunter_system.ui.pages.character_page import CharacterPage
 from hunter_system.ui.pages.collection_page import CollectionPage, EventsPage
 from hunter_system.ui.pages.dashboard import DashboardPage
@@ -123,7 +125,7 @@ log = logging.getLogger(__name__)
 NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("character", ("dashboard", "character", "collection", "notifications")),
     ("practice", ("missions", "dungeons", "events", "projects", "courses")),
-    ("learning", ("skills", "tracks", "reviews", "disciplines", "reevaluation", "ai")),
+    ("learning", ("skills", "tracks", "catalog", "reviews", "disciplines", "reevaluation", "ai")),
     ("system", ("history", "security", "backup", "settings")),
 )
 
@@ -187,6 +189,7 @@ class MainWindow(QMainWindow):
         self.character_page = CharacterPage()
         self.skills_page = SkillsPage()
         self.tracks_page = TracksPage()
+        self.catalog_page = CatalogPage()
         self.reviews_page = ReviewsPage()
         self.disciplines_page = DisciplinesPage()
         self.history_page = HistoryPage()
@@ -207,6 +210,7 @@ class MainWindow(QMainWindow):
             "notifications": self.notifications_page, "missions": self.missions_page,
             "dungeons": self.dungeons_page, "events": self.events_page, "projects": self.projects_page,
             "courses": self.courses_page, "skills": self.skills_page, "tracks": self.tracks_page,
+            "catalog": self.catalog_page,
             "reviews": self.reviews_page, "disciplines": self.disciplines_page,
             "reevaluation": self.reevaluation_page, "ai": self.ai_page, "history": self.history_page, "security": self.security_page, "backup": self.backup_page,
             "settings": self._scrolled(self.settings_page),
@@ -533,9 +537,10 @@ class MainWindow(QMainWindow):
         return dialog.result_value() if self._exec(dialog) else None
 
     def _ask_course(
-        self, disciplines: list[Discipline], skills: list[SkillRow], today: date, existing: CourseView | None
+        self, disciplines: list[Discipline], skills: list[SkillRow], today: date, existing: CourseView | None,
+        prefill: CourseInput | None = None,
     ) -> CourseInput | None:
-        dialog = CourseDialog(disciplines, skills, today, existing, self)
+        dialog = CourseDialog(disciplines, skills, today, existing, self, prefill=prefill)
         return dialog.result_input() if self._exec(dialog) else None
 
     def _ask_ai_config(self, config, has_key: bool) -> AIConfigResult | None:  # noqa: ANN001
@@ -556,6 +561,9 @@ class MainWindow(QMainWindow):
 
     def _show_feedback(self, title: str, summary: list[str], feedback: tuple[AnswerFeedback, ...]) -> None:
         FeedbackDialog(title, summary, feedback, self).exec()
+
+    def _show_study(self, title: str, html: str) -> None:
+        StudyDialog(title, html, self._open_url, self).exec()
 
     def _show_discipline_detail(self, detail: DisciplineDetail) -> None:
         DisciplineDetailDialog(detail, self).exec()

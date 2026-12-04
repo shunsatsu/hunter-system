@@ -172,7 +172,7 @@ def test_project_lifecycle(awakened: MainWindow, qtbot, monkeypatch, messages, t
 
 
 def test_course_registration(awakened: MainWindow, qtbot, monkeypatch, messages) -> None:
-    def ask(disciplines, skills, today, existing):  # noqa: ANN001, ANN202
+    def ask(disciplines, skills, today, existing, prefill=None):  # noqa: ANN001, ANN202
         return CourseInput(name="Introdução ao Linux", kind="free_course", state="completed",
                            platform="Plataforma X", started_on=today, finished_on=today, hours=12)
 
@@ -271,3 +271,52 @@ def test_mission_project_and_course_dialogs(awakened: MainWindow, qtbot) -> None
     c.finished_check.setChecked(True)
     assert c.validate() is None
     assert c.result_input().finished_on == date(2026, 12, 4)
+
+
+def test_catalog_register_prefills_course(awakened: MainWindow, qtbot, monkeypatch, messages) -> None:
+    received: list = []
+
+    def ask(disciplines, skills, today, existing, prefill=None):  # noqa: ANN001, ANN202
+        received.append(prefill)
+        return prefill
+
+    opened: list[str] = []
+    monkeypatch.setattr(awakened, "_ask_course", ask)
+    monkeypatch.setattr(awakened, "_open_url", opened.append)
+    page = awakened.catalog_page
+    awakened.show_page("catalog")
+    assert page.table.rowCount() > 20
+    assert not page.register_btn.isEnabled()
+    row = next(r for r in range(page.table.rowCount()) if "Python Essentials 1" in page.table.item(r, 0).text())
+    page.table.selectRow(row)
+    assert page.register_btn.isEnabled()
+    entry = page.current
+    page.link_btn.click()
+    assert opened[-1] == entry.url
+    assert _act(awakened, qtbot, page.register_btn.click) == [True]
+    prefill = received[0]
+    assert prefill.name == entry.title and prefill.state == "planned" and prefill.link == entry.url
+    python = next(d.id for d in awakened.services.progression.catalog().result().disciplines if d.code == "python")
+    assert prefill.discipline_id == python
+    qtbot.waitUntil(lambda: awakened.courses_page.table.rowCount() == 1, timeout=5000)
+
+
+def test_catalog_filter_free_hides_paid_exams(window: MainWindow) -> None:
+    page = window.catalog_page
+    page.filter.setCurrentIndex(page.filter.findData("__free__"))
+    assert page.table.rowCount() > 0
+    assert all(e.kind != "official_certification" for e in page._entries)
+    assert len(page._entries) == page.table.rowCount()
+
+
+def test_course_dialog_prefill(awakened: MainWindow, qtbot) -> None:
+    catalog = awakened.services.progression.catalog().result()
+    skills = awakened.services.learning.skills().result()
+    prefill = CourseInput(name="Curso X", kind="completion_certificate", state="planned", institution="Inst",
+                          hours=22, link="https://example.org/c", description="nota")
+    d = CourseDialog(list(catalog.disciplines), skills, date.today(), None, prefill=prefill)
+    qtbot.addWidget(d)
+    assert d.validate() is None
+    r = d.result_input()
+    assert (r.name, r.kind, r.state, r.institution, r.hours, r.link) == (
+        "Curso X", "completion_certificate", "planned", "Inst", 22, "https://example.org/c")

@@ -7,9 +7,11 @@ sinal `practice_finished` informa sucesso (True) ou falha/cancelamento (False).
 
 from __future__ import annotations
 
+from hunter_system.content.study_sources import CATALOG, CatalogEntry
 from hunter_system.i18n import t
 from hunter_system.persistence.learning_repo import SkillRow
 from hunter_system.services.practice_service import (
+    CourseInput,
     MissionDetail,
     Notice,
     PracticeResult,
@@ -57,6 +59,8 @@ class PracticeController(Controller):
         cp.new_requested.connect(lambda: self.edit_course(None))
         cp.edit_requested.connect(self.edit_course)
         cp.attach_requested.connect(lambda u: self.attach("course", u))
+        window.catalog_page.open_link_requested.connect(window._open_url)
+        window.catalog_page.register_requested.connect(self.register_catalog)
         cp.open_link_requested.connect(window._open_url)
         window.collection_page.equip_requested.connect(self.equip)
         window.collection_page.unequip_requested.connect(lambda slot: self.equip(slot, None))
@@ -259,13 +263,25 @@ class PracticeController(Controller):
                  lambda n: self._ok(t("files.attached", count=n))(n), self._fail("Anexos"))
 
     # cursos --------------------------------------------------------------
-    def edit_course(self, course_uuid: str | None) -> None:
+    def register_catalog(self, key: str) -> None:
+        """Cria um curso "planejado" a partir do catálogo; o formulário abre preenchido para você revisar."""
+        entry = next((e for e in CATALOG if e.key == key), None)
+        if entry is not None:
+            self.edit_course(None, entry)
+
+    def edit_course(self, course_uuid: str | None, entry: CatalogEntry | None = None) -> None:
         if not self._require_awakened():
             return
         existing = self.w.courses_page.current if course_uuid else None
 
         def ask(catalog: Catalog, skills: list[SkillRow]) -> None:
-            data = self.w._ask_course(list(catalog.disciplines), skills, self.svc.today(), existing)
+            prefill = None
+            if entry is not None:
+                discipline_id = next((d.id for d in catalog.disciplines if d.code == entry.discipline_code), None)
+                prefill = CourseInput(name=entry.title, kind=entry.kind, state="planned", institution=entry.provider,
+                                      discipline_id=discipline_id, hours=entry.hours, link=entry.url,
+                                      description=entry.notes)
+            data = self.w._ask_course(list(catalog.disciplines), skills, self.svc.today(), existing, prefill)
             if data is None:
                 self.w.practice_finished.emit(False)
                 return

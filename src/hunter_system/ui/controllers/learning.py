@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from hunter_system.content.study_notes import note_for
+from hunter_system.content.study_sources import catalog_for, sources_for
 from hunter_system.i18n import t
 from hunter_system.persistence.learning_repo import SkillRow, TrackRow
 from hunter_system.services.learning_service import (
@@ -19,6 +21,7 @@ from hunter_system.ui.controllers.base import (
     headline,
     skill_change_lines,
 )
+from hunter_system.ui.study_view import study_html
 
 
 class LearningController(Controller):
@@ -32,11 +35,13 @@ class LearningController(Controller):
         p.quiz_requested.connect(self.start_quiz)
         p.question_requested.connect(self.add_question)
         p.new_skill_requested.connect(self.add_skill)
+        p.study_requested.connect(self.study)
         tp = window.tracks_page
         tp.track_changed.connect(self.load_contents)
         tp.start_requested.connect(self.start_content)
         tp.studied_requested.connect(self.mark_studied)
         tp.open_link_requested.connect(window._open_url)
+        tp.study_requested.connect(self.study)
         tp.new_track_requested.connect(self.add_track)
         tp.new_content_requested.connect(self.add_content)
         rp = window.reviews_page
@@ -95,6 +100,16 @@ class LearningController(Controller):
     # habilidades e evidências --------------------------------------------
     def _with_skill(self, skill_id: int, then) -> None:  # noqa: ANN001
         self.run(self.svc.skill_detail(skill_id), lambda d: then(d.view.skill))
+
+    def study(self, skill_id: int) -> None:
+        """Abre o material de estudo: resumo do SYSTEM + fontes oficiais + cursos da disciplina."""
+        def show(skill: SkillRow) -> None:
+            discipline_code = skill.code.split(".", 1)[0]
+            html = study_html(skill.name, skill.description, note_for(skill.code), sources_for(skill.code),
+                              catalog_for(discipline_code))
+            self.w._show_study(skill.name, html)
+
+        self._with_skill(skill_id, show)
 
     def add_evidence(self, skill_id: int) -> None:
         if not self._require_awakened():

@@ -307,7 +307,8 @@ def _row(*widgets: QWidget) -> QWidget:
 
 class CourseDialog(_FormDialog):
     def __init__(self, disciplines: list[Discipline], skills: list[SkillRow], today: date,
-                 existing: CourseView | None = None, parent: QWidget | None = None) -> None:
+                 existing: CourseView | None = None, parent: QWidget | None = None,
+                 prefill: CourseInput | None = None) -> None:
         super().__init__(t("course_form.edit_title") if existing else t("course_form.new_title"), parent, width=600)
         c = existing.course if existing else None
         self._uuid = c.uuid if c else None
@@ -349,7 +350,23 @@ class CourseDialog(_FormDialog):
         self.form.addRow(t("course_form.description"), self.description)
         self.skills = _skill_list(skills, {s.id for s in existing.skills} if existing else set())
         self.form.addRow(t("course_form.skills"), self.skills)
+        if c is None and prefill is not None:
+            self._apply_prefill(prefill)
         self.finish_layout(t("course_form.note"))
+
+    def _apply_prefill(self, p: CourseInput) -> None:
+        """Pré-preenche um curso novo (ex.: vindo do catálogo). Você ainda revisa e confirma."""
+        self.name.setText(p.name)
+        self.kind.setCurrentIndex(max(self.kind.findData(p.kind), 0))
+        self.state.setCurrentIndex(max(self.state.findData(p.state), 0))
+        self.institution.setText(p.institution)
+        self.platform.setText(p.platform)
+        index = self.discipline.findData(p.discipline_id)
+        if index >= 0:
+            self.discipline.setCurrentIndex(index)
+        self.hours.setValue(p.hours or 0)
+        self.link.setText(p.link)
+        self.description.setPlainText(p.description)
 
     def validate(self) -> str | None:
         if len(self.name.text().strip()) < 3:

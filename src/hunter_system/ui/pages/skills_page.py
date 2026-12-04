@@ -32,6 +32,7 @@ class SkillsPage(QWidget):
     question_requested = Signal(int)
     reverse_evidence_requested = Signal(str, str)
     new_skill_requested = Signal(int)
+    study_requested = Signal(int)
 
     def __init__(self) -> None:
         super().__init__()
@@ -104,8 +105,10 @@ class SkillsPage(QWidget):
         actions = QVBoxLayout()
         actions.setContentsMargins(18, 6, 18, 14)
         row1 = QHBoxLayout()
-        self.evidence_btn = QPushButton(t("skills.add_evidence"), objectName="primary")
+        self.study_btn = QPushButton(t("skills.study"), objectName="primary")
+        self.evidence_btn = QPushButton(t("skills.add_evidence"))
         self.quiz_btn = QPushButton(t("skills.quiz"))
+        row1.addWidget(self.study_btn)
         row1.addWidget(self.evidence_btn)
         row1.addWidget(self.quiz_btn)
         row2 = QHBoxLayout()
@@ -128,6 +131,7 @@ class SkillsPage(QWidget):
         self.tree.skill_clicked.connect(self.skill_selected)
         self.evidences.itemSelectionChanged.connect(self._update_reverse)
         self.new_skill_btn.clicked.connect(lambda: self.new_skill_requested.emit(self.current_discipline() or 0))
+        self.study_btn.clicked.connect(lambda: self._emit_for_skill(self.study_requested))
         self.evidence_btn.clicked.connect(lambda: self._emit_for_skill(self.evidence_requested))
         self.quiz_btn.clicked.connect(lambda: self._emit_for_skill(self.quiz_requested))
         self.question_btn.clicked.connect(lambda: self._emit_for_skill(self.question_requested))
@@ -215,7 +219,7 @@ class SkillsPage(QWidget):
         self._set_actions_enabled(False)
 
     def _set_actions_enabled(self, enabled: bool) -> None:
-        for b in (self.evidence_btn, self.quiz_btn, self.question_btn, self.reverse_btn):
+        for b in (self.study_btn, self.evidence_btn, self.quiz_btn, self.question_btn, self.reverse_btn):
             b.setEnabled(enabled)
 
     def _emit_for_skill(self, signal: Signal) -> None:

@@ -25,6 +25,7 @@ class TracksPage(QWidget):
     start_requested = Signal(str)
     studied_requested = Signal(str, str)  # uuid, título
     open_link_requested = Signal(str)
+    study_requested = Signal(int)  # id da habilidade do conteúdo
     new_track_requested = Signal()
     new_content_requested = Signal(object)  # id da trilha atual (ou None)
 
@@ -55,11 +56,12 @@ class TracksPage(QWidget):
         self.contents = make_table([t(f"tracks.col.{c}") for c in ("pos", "title", "kind", "skill", "state")])
         rv.addWidget(self.contents, 1)
         actions = QHBoxLayout()
+        self.study_btn = QPushButton(t("tracks.study"), objectName="primary")
         self.start_btn = QPushButton(t("tracks.start"))
-        self.studied_btn = QPushButton(t("tracks.studied"), objectName="primary")
+        self.studied_btn = QPushButton(t("tracks.studied"))
         self.link_btn = QPushButton(t("tracks.open_link"))
         self.new_content_btn = QPushButton(t("tracks.new_content"))
-        for b in (self.start_btn, self.studied_btn, self.link_btn):
+        for b in (self.study_btn, self.start_btn, self.studied_btn, self.link_btn):
             actions.addWidget(b)
         actions.addStretch(1)
         actions.addWidget(self.new_content_btn)
@@ -81,6 +83,8 @@ class TracksPage(QWidget):
         self.contents.itemSelectionChanged.connect(self._update_buttons)
         self.new_track_btn.clicked.connect(self.new_track_requested)
         self.new_content_btn.clicked.connect(lambda: self.new_content_requested.emit(self.current_track()))
+        self.study_btn.clicked.connect(
+            lambda: self._emit(lambda c: c.skill_id is not None and self.study_requested.emit(c.skill_id)))
         self.start_btn.clicked.connect(lambda: self._emit(lambda c: self.start_requested.emit(c.uuid)))
         self.studied_btn.clicked.connect(lambda: self._emit(lambda c: self.studied_requested.emit(c.uuid, c.title)))
         self.link_btn.clicked.connect(lambda: self._emit(lambda c: self.open_link_requested.emit(c.link)))
@@ -153,6 +157,7 @@ class TracksPage(QWidget):
 
     def _update_buttons(self) -> None:
         c = self.selected_content()
+        self.study_btn.setEnabled(c is not None and c.skill_id is not None)
         self.start_btn.setEnabled(c is not None and c.started_at is None)
         self.studied_btn.setEnabled(c is not None and c.studied_at is None)
         self.link_btn.setEnabled(c is not None and bool(c.link))

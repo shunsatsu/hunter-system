@@ -1077,4 +1077,53 @@ MESSAGES: dict[str, str] = {
     "security.action.remove_key": "Remover chave salva",
     "security.revoke_confirm": "Revogar o consentimento de envio para {host}? A IA externa deixará de funcionar até você autorizar de novo.",
     "security.remove_key_confirm": "Remover do Gerenciador de Credenciais a chave do provedor {provider}?",
+    # --- material de estudo e catálogo (v0.2.0)
+    "nav.catalog": "Catálogo de cursos",
+    "skills.study": "Estudar",
+    "tracks.study": "Estudar",
+    "study.title": "Estudar — {name}",
+    "study.no_note": "Ainda não há resumo de revisão para esta habilidade. Use as fontes oficiais abaixo.",
+    "study.summary": "Resumo",
+    "study.points": "Pontos principais",
+    "study.example": "Exemplo",
+    "study.pitfalls": "Erros comuns",
+    "study.check": "Teste rápido",
+    "study.answer": "Resposta:",
+    "study.sources": "Fontes oficiais para estudar",
+    "study.courses": "Cursos gratuitos e certificações relacionados",
+    "study.lang_pt": "em português",
+    "study.lang_en": "em inglês",
+    "study.footer": (
+        "Resumo escrito pelo SYSTEM para revisão; o conteúdo completo está nas fontes oficiais. "
+        "Links verificados em {date}. O certificado não é validado automaticamente: depois de concluir, "
+        "registre-o em Cursos e como evidência."
+    ),
+    "catalog.title": "Catálogo de cursos e certificações",
+    "catalog.subtitle": "Cursos gratuitos com certificado ou selo e certificações oficiais, com link direto para a fonte.",
+    "catalog.filter": "Mostrar:",
+    "catalog.filter_all": "Tudo",
+    "catalog.filter_free": "Somente gratuitos",
+    "catalog.open": "Abrir site oficial",
+    "catalog.register": "Registrar em Cursos…",
+    "catalog.pick": "Escolha um item da lista para ver os detalhes.",
+    "catalog.col.title": "Curso / certificação",
+    "catalog.col.provider": "Instituição",
+    "catalog.col.area": "Área",
+    "catalog.col.cost": "Custo",
+    "catalog.col.language": "Idioma",
+    "catalog.f.provider": "Instituição",
+    "catalog.f.area": "Área",
+    "catalog.f.kind": "Tipo",
+    "catalog.f.cost": "Custo",
+    "catalog.f.recognition": "Certificado / reconhecimento",
+    "catalog.f.language": "Idioma",
+    "catalog.f.hours": "Carga horária",
+    "catalog.f.link": "Link",
+    "catalog.hours": "cerca de {hours} h",
+    "catalog.verified": "Informações conferidas no site oficial em {date}; preços e regras podem mudar.",
+    "catalog.note": (
+        "Informações conferidas nos sites oficiais em {date}. Preços de exames e regras podem mudar: "
+        "confira no site antes de se inscrever. \"Registrar em Cursos\" só cria o registro planejado; "
+        "concluir, anexar o certificado e registrar a evidência continua sendo com você."
+    ),
 }
