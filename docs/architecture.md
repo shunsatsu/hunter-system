@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 7). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md); visual e notificações: [visual.md](visual.md); agente de IA: [ai.md](ai.md); segurança: [security.md](security.md).
+Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 8). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md); visual e notificações: [visual.md](visual.md); agente de IA: [ai.md](ai.md); segurança: [security.md](security.md); distribuição: [distribution.md](distribution.md).
 
 ## Camadas
 
@@ -23,7 +23,8 @@ Regra de dependência: `ui → services → persistence/bootstrap`, e qualquer c
 src/hunter_system/
 ├── __init__.py              versão (__version__) e nome do app
 ├── __main__.py              permite `python -m hunter_system`
-├── app.py                   monta tudo: pastas, logs, trava de instância única, janela
+├── app.py                   monta tudo: pastas, logs, trava de instância única, janela (ou --self-test)
+├── selftest.py              autoteste do pacote/instalação numa pasta temporária própria
 ├── clock.py                 datas em UTC (ISO 8601)
 ├── errors.py                hierarquia de erros com mensagens para o usuário
 ├── domain/
@@ -196,3 +197,19 @@ Comando (na pasta do projeto):
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
+
+## Empacotamento
+
+```
+packaging/
+├── SYSTEM.spec      PyInstaller onedir, sem console, ícone e versão
+├── launcher.py      ponto de entrada do executável
+├── build.ps1        testes → PyInstaller → autoteste → zip + SHA-256 (→ Inno Setup, se instalado)
+├── install.ps1      instala/atualiza por usuário, troca atômica com autoteste; nunca toca nos dados
+├── uninstall.ps1    remove só o programa
+├── installer.iss    instalador Inno Setup (mesmas regras)
+├── make_icon.py     gera system.ico
+└── LEIA-ME.txt      instruções que vão no zip
+```
+
+Detalhes em [distribution.md](distribution.md).

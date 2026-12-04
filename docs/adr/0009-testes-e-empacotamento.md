@@ -24,3 +24,8 @@ O app deve ser distribuído para Windows 11 sem exigir Python, e nenhuma fase é
 - Git, branch `main`, commits por etapa validada; histórico nunca reescrito.
 - GitHub em repositório **privado**. Dados do usuário, `.venv`, `build/` e `dist/` ficam fora do Git (`.gitignore`).
 - Dependências fixadas em `requirements-dev.lock.txt` (até a Fase 1 criar o `pyproject.toml`).
+
+## Notas de implementação (Fase 8, 2026-12-04)
+- Pacote PyInstaller onedir sem console, sem UPX, com ícone e metadados de versão (`packaging/SYSTEM.spec`); ~106 MB.
+- Inno Setup continua sendo o instalador previsto (`packaging/installer.iss`, por usuário), mas **não está instalado** nesta máquina; até lá a distribuição usa o zip com `install.ps1`/`uninstall.ps1`, que seguem as mesmas regras (por usuário, troca atômica com autoteste, nunca tocam na pasta de dados).
+- Autoteste `SYSTEM.exe --self-test` substitui, por ora, o teste em máquina limpa automatizado. Windows Sandbox segue desabilitado: teste em máquina limpa **pendente**. Detalhes em [distribution.md](../distribution.md).

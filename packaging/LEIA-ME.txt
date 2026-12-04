@@ -1,0 +1,32 @@
+SYSTEM - Hunter Development Platform
+=====================================
+
+Requisitos: Windows 11 (64 bits). Não precisa de Python nem de administrador.
+
+INSTALAR OU ATUALIZAR
+1. Extraia este zip para uma pasta qualquer (ex.: Downloads\SYSTEM-0.1.0).
+2. Feche o SYSTEM, se estiver aberto.
+3. Clique com o botão direito em install.ps1 > "Executar com o PowerShell"
+   - ou, num PowerShell aberto nessa pasta:
+     powershell -ExecutionPolicy Bypass -File .\install.ps1
+4. Abra pelo Menu Iniciar: "SYSTEM".
+
+O programa vai para %LOCALAPPDATA%\Programs\SYSTEM.
+A instalação roda um autoteste do executável novo antes de trocar a versão antiga;
+se ele falhar, nada é alterado.
+
+SEUS DADOS
+Ficam em %LOCALAPPDATA%\HunterSystem (banco, backups, anexos, configurações e logs).
+Instalar, atualizar ou desinstalar NUNCA mexe nessa pasta. Ao abrir uma versão nova,
+o SYSTEM atualiza o banco sozinho e faz um backup automático antes.
+Chaves de API da IA (se houver) ficam no Gerenciador de Credenciais do Windows.
+
+DESINSTALAR
+  powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+Remove só o programa e o atalho. Para apagar também seus dados, remova a pasta
+%LOCALAPPDATA%\HunterSystem manualmente (faça uma cópia de um backup antes!).
+
+AVISO DO WINDOWS (SmartScreen)
+O executável não é assinado digitalmente. Na primeira execução o Windows pode mostrar
+"O Windows protegeu o computador". Confira o SHA-256 do zip (arquivo .sha256 ao lado)
+e, se conferir, use "Mais informações" > "Executar assim mesmo".

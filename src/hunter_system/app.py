@@ -7,6 +7,7 @@ import sys
 import threading
 
 from PySide6.QtCore import QLockFile, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from hunter_system import APP_NAME, __version__
@@ -17,16 +18,24 @@ from hunter_system.i18n import t
 from hunter_system.persistence.gateway import DatabaseGateway
 from hunter_system.services.container import build_services
 from hunter_system.ui.main_window import MainWindow
-from hunter_system.ui.theme import build_qss
+from hunter_system.ui.theme import ASSETS_DIR, build_qss
 
 log = logging.getLogger("hunter_system")
 
 
 def main(argv: list[str] | None = None) -> int:
-    app = QApplication(sys.argv if argv is None else argv)
+    args = sys.argv if argv is None else argv
+    if len(args) >= 3 and args[1] == "--self-test":
+        from pathlib import Path
+
+        from hunter_system.selftest import run_self_test
+
+        return run_self_test(Path(args[2]))
+    app = QApplication(args)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     app.setOrganizationName("HunterSystem")
+    app.setWindowIcon(QIcon(str(ASSETS_DIR / "system.ico")))
 
     try:
         paths = resolve_paths()

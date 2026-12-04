@@ -2,8 +2,8 @@
 
 Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Informação, com progressão inspirada em RPGs: XP, níveis, ranks, habilidades, missões e evidências práticas. Local-first e offline-first.
 
-**Estado atual:** Fase 7 — Segurança avançada.
-Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação), 4 (prática), 5 (visual e notificações) e 6 (agente de IA opcional) concluídas. A Fase 7 adiciona a página Segurança: verificação de integridade completa (banco, proteções do histórico, cadeia de auditoria, XP, anexos), teste de adulteração feito só em cópias temporárias, auditoria com filtro e exportação, verificação e cópia externa conferida de backups, recuperação pelo último backup válido e revisão de permissões (com revogação de consentimentos e chaves da IA).
+**Estado atual:** Fase 8 — Distribuição (todas as fases do plano concluídas).
+Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação), 4 (prática), 5 (visual e notificações), 6 (agente de IA opcional) e 7 (segurança avançada) concluídas. A Fase 8 adiciona o pacote PyInstaller (onedir) com ícone e versão, o autoteste `--self-test`, o zip de release com SHA-256, instalação/atualização/desinstalação por usuário que nunca tocam nos seus dados e o script do instalador Inno Setup.
 
 ## Documentação
 - [Arquitetura](docs/architecture.md)
@@ -13,6 +13,7 @@ Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reav
 - [Experiência visual e notificações](docs/visual.md)
 - [Agente de IA (opcional)](docs/ai.md)
 - [Segurança avançada: integridade, auditoria, recuperação](docs/security.md)
+- [Distribuição: pacote, instalação e atualização](docs/distribution.md)
 - [Backup e restauração](docs/backup.md)
 - [Compatibilidade validada da stack](docs/compatibility.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/README.md)
@@ -33,6 +34,12 @@ Abrir o aplicativo:
 
 ```powershell
 .\.venv\Scripts\python.exe -m hunter_system
+```
+
+Gerar o pacote para distribuir (zip com instalador por usuário):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\packaging\build.ps1
 ```
 
 Rodar os testes:

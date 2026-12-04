@@ -29,7 +29,7 @@ version = { attr = "hunter_system.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-"hunter_system.ui" = ["assets/*.svg"]
+"hunter_system.ui" = ["assets/*.svg", "assets/*.ico"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,81 @@
+# Distribuição (Fase 8)
+
+## Resumo
+
+| Item | Como |
+|---|---|
+| Pacote | PyInstaller **onedir**, sem console (`packaging/SYSTEM.spec`) → `dist\SYSTEM\SYSTEM.exe` (~106 MB) |
+| Ícone e versão | `packaging/system.ico` (desenho original, gerado por `packaging/make_icon.py`); metadados de versão do Windows gerados do `__version__` |
+| Release | `packaging/build.ps1` → `dist\release\SYSTEM-<versão>-win64.zip` + `.sha256` |
+| Instalação | `install.ps1` (por usuário, sem administrador) — ou o instalador Inno Setup, quando compilado |
+| Desinstalação | `uninstall.ps1` (ou "Aplicativos instalados", no caso do Inno Setup) |
+| Dados | `%LOCALAPPDATA%\HunterSystem` — **nunca** tocados por instalar, atualizar ou desinstalar |
+
+## Gerar o pacote (decisão D1)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\packaging\build.ps1
+```
+
+1. roda a suíte de testes (`-SkipTests` pula);
+2. gera `dist\SYSTEM` com o PyInstaller (sem UPX: menos falsos positivos de antivírus; sem pytest/tkinter no pacote);
+3. roda o **autoteste** do executável gerado;
+4. monta o zip com `SYSTEM\`, `install.ps1`, `uninstall.ps1` e `LEIA-ME.txt` e grava o SHA-256;
+5. se encontrar o `ISCC.exe` (Inno Setup 6), compila também `SYSTEM-<versão>-setup.exe`.
+
+## Autoteste (decisão D2)
+
+`SYSTEM.exe --self-test <relatorio.json>` confere, **numa pasta temporária própria** (criada e
+apagada; nunca a pasta de dados nem `HUNTER_SYSTEM_HOME`): Qt carrega (plataforma offscreen),
+banco criado e migrado até a última versão, verificação de integridade (Fase 7) sem erro, janela
+principal montada (19 páginas) e recursos presentes. O resultado vai para o JSON (o executável
+não tem console). Usado pelo `build.ps1` e pelo `install.ps1` antes de trocar a versão instalada.
+
+## Instalar e atualizar (decisões D3–D4)
+
+`install.ps1` (veja também `packaging/LEIA-ME.txt`):
+
+- destino padrão `%LOCALAPPDATA%\Programs\SYSTEM`, atalho no Menu Iniciar (`-NoShortcuts` desliga);
+- **recusa** pasta de instalação dentro da pasta de dados (ou que a contenha), dentro da pasta de origem, pasta existente que não seja uma instalação do SYSTEM (sem `install.json`) e instalação com o app aberto;
+- **atualização atômica:** copia para `SYSTEM.new`, roda o autoteste do executável novo, renomeia a versão antiga para `SYSTEM.old`, coloca a nova no lugar e só então apaga a antiga. Falhou o autoteste ou a troca → a versão anterior fica intacta (e é recolocada se a troca já tinha começado);
+- grava `install.json` (versão, data, pasta de dados) — o desinstalador só apaga pastas com esse marcador.
+
+O banco é atualizado pelo **próprio app** ao abrir a versão nova (migrações com backup
+`pre-migration` antes, Fase 1). Uma versão antiga do app recusa abrir um banco mais novo sem
+alterá-lo.
+
+**Inno Setup** (`packaging/installer.iss`): mesmas regras — por usuário (`PrivilegesRequired=lowest`),
+mesma pasta padrão, bloqueia pasta dentro da pasta de dados, fecha o app antes de atualizar,
+**não tem** `[UninstallDelete]` (a desinstalação remove só os arquivos que instalou) e avisa
+onde os dados continuam. Não foi compilado aqui: o Inno Setup não está instalado nesta máquina
+(instalar programas exige sua autorização).
+
+## Desinstalar (decisão D5)
+
+`uninstall.ps1` remove a pasta do programa (só se tiver `install.json` e `SYSTEM.exe`) e o atalho
+(só se apontar para essa pasta). Banco, backups, anexos, configurações, logs e chaves no
+Gerenciador de Credenciais **ficam**. Para apagar tudo, remova `%LOCALAPPDATA%\HunterSystem`
+manualmente (depois de copiar um backup para fora, se quiser guardar).
+
+## Executar os scripts
+
+O Windows bloqueia scripts por padrão. Rode com `-ExecutionPolicy Bypass` (vale só para aquele
+comando) — o SYSTEM **não** altera a política de execução do sistema. Os scripts têm BOM UTF-8
+para o Windows PowerShell 5.1 ler os acentos corretamente.
+
+## O que foi verificado (2026-12-04)
+
+- ✅ `build.ps1` gerou o pacote e o zip; autoteste do executável **empacotado** passou (`frozen=true`, banco v6, integridade ok, 0,3 s).
+- ✅ Zip extraído → `install.ps1` (padrão, sem `-Source`) instalou numa pasta temporária, rodou o autoteste, `uninstall.ps1` removeu; pasta de dados de teste nunca criada/alterada.
+- ✅ Instalar, atualizar por cima (sem sobras `.new/.old`, arquivos antigos removidos) e desinstalar mantendo um banco "do usuário" intacto; recusas (pasta de dados, pasta estranha, origem sem `SYSTEM.exe`, desinstalar pasta sem marcador) — `tests/packaging/test_distribution.py`.
+- ✅ `SYSTEM.exe` real abriu a janela ("SYSTEM — Hunter Development Platform", respondendo), criou e migrou o banco e fez o backup automático, com `HUNTER_SYSTEM_HOME` temporário.
+- ⚠️ **Não verificado:** máquina limpa. O Windows Sandbox não está habilitado nesta máquina, então o pacote só rodou num Windows que já tem Python. O PyInstaller embute o Python e as DLLs do Qt, e o executável não depende do `PATH`, mas a confirmação real é rodar o zip num Windows 11 sem Python (Sandbox ou outro PC).
+- ⚠️ **Não verificado:** compilação do instalador Inno Setup e o atalho do Menu Iniciar (os testes usam `-NoShortcuts` para não mexer no seu perfil).
+- ⚠️ Fechar o app por `WM_CLOSE` com o diálogo do Despertar aberto não encerrou em 3 s no teste automatizado; o fechamento normal pela janela não foi testado à mão.
+- ⚠️ O executável não é assinado digitalmente: o SmartScreen pode avisar na primeira execução (instruções no `LEIA-ME.txt`).
+
+## Como testar numa máquina limpa (quando possível)
+
+1. Habilite o Windows Sandbox (Recursos do Windows → "Área Restrita do Windows"; exige reinício).
+2. Copie o zip para o Sandbox, extraia e rode `install.ps1`.
+3. Abra pelo Menu Iniciar, conclua o Despertar, crie um backup, feche e abra de novo.
