@@ -2,8 +2,8 @@
 
 Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Informação, com progressão inspirada em RPGs: XP, níveis, ranks, habilidades, missões e evidências práticas. Local-first e offline-first.
 
-**Estado atual:** Fase 5 — Experiência visual e notificações.
-Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação) e 4 (prática) concluídas. A Fase 5 adiciona notificações com histórico (centrais para as importantes, discretas para as comuns), navegação agrupada com atalhos, animações opcionais, tema pelo item equipado e tamanho de fonte. A Fase 4 trouxe: missões diárias, principais, secundárias, especiais e ocultas; Dungeons e Boss Challenges; projetos; cursos e certificações; anexos; conquistas, títulos, inventário cosmético e eventos temáticos.
+**Estado atual:** Fase 6 — Agente de IA opcional.
+Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação), 4 (prática) e 5 (visual e notificações) concluídas. A Fase 6 adiciona um tutor de IA **opcional e desligado por padrão** (LM Studio, Ollama ou API compatível com OpenAI): explica, cria exercícios e questionários, avalia respostas como opinião, recomenda próximos passos e simula entrevistas. Tudo que a IA devolve é sugestão revisada por você; ela não concede XP, não muda ranks e não grava nada. Chaves ficam no Gerenciador de Credenciais do Windows.
 
 ## Documentação
 - [Arquitetura](docs/architecture.md)
@@ -11,6 +11,7 @@ Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reav
 - [Aprendizagem: habilidades, estudo e Reavaliação](docs/learning.md)
 - [Prática e gamificação: missões, Dungeons, projetos, coleção](docs/practice.md)
 - [Experiência visual e notificações](docs/visual.md)
+- [Agente de IA (opcional)](docs/ai.md)
 - [Backup e restauração](docs/backup.md)
 - [Compatibilidade validada da stack](docs/compatibility.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/README.md)

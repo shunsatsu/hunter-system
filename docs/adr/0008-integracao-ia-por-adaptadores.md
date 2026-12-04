@@ -26,3 +26,8 @@ Funcionalidades de IA ficam ocultas quando desligadas; nada essencial depende de
 
 ## Revisão futura
 Se for preciso streaming ou ferramentas (function calling) complexas.
+
+## Notas de implementação (Fase 6, 2026-12-04)
+- **Credenciais sem `keyring`:** a gravação no Gerenciador de Credenciais usa a API nativa do Windows (`CredWriteW`/`CredReadW`/`CredDeleteW`) via `ctypes`, da biblioteca padrão. Mesmo resultado, nenhuma dependência nova (`bootstrap/credentials.py`).
+- **Avaliação da IA não vira evidência:** decidimos ser mais restritivos que o texto acima — a avaliação é só uma sugestão de leitura ("opinião da IA"), sem registro de evidência, XP ou mudança de estado. Evidências continuam sendo só suas.
+- **Descarregar o modelo:** LM Studio recebe `ttl` em cada pedido (descarga após tempo ocioso); Ollama recebe `keep_alive: 0` ao desconectar. Integração com servidores reais não pôde ser verificada (não estavam em execução); o protocolo foi testado contra um servidor falso local. Detalhes em [ai.md](../ai.md).

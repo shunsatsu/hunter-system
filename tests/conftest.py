@@ -16,6 +16,8 @@ from hunter_system.bootstrap.paths import ENV_HOME, AppPaths
 from hunter_system.persistence.db import open_connection
 from hunter_system.persistence.migrations.runner import migrate
 
+from fake_ai import fake  # noqa: F401 — fixture do servidor de IA falso
+
 
 @pytest.fixture(autouse=True)
 def _isolate_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -42,3 +44,11 @@ def conn(app_paths: AppPaths) -> Iterator[sqlite3.Connection]:
 def migrated_conn(conn: sqlite3.Connection) -> sqlite3.Connection:
     migrate(conn)
     return conn
+
+
+@pytest.fixture(autouse=True)
+def _memory_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nenhum teste toca no Gerenciador de Credenciais real do Windows."""
+    from hunter_system.bootstrap.credentials import MemoryCredentialStore
+
+    monkeypatch.setattr("hunter_system.services.container.default_store", MemoryCredentialStore)

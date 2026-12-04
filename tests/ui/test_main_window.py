@@ -11,7 +11,7 @@ pytestmark = pytest.mark.ui
 def test_navigation_has_all_sections(window: MainWindow) -> None:
     assert window.page_keys == [
         "dashboard", "character", "collection", "notifications", "missions", "dungeons", "events", "projects",
-        "courses", "skills", "tracks", "reviews", "disciplines", "reevaluation", "history", "backup", "settings",
+        "courses", "skills", "tracks", "reviews", "disciplines", "reevaluation", "ai", "history", "backup", "settings",
     ]
     # Cabeçalhos de grupo não são selecionáveis; cada página aparece uma vez na navegação.
     keys = [window.nav.item(i).data(0x0100) for i in range(window.nav.count())]

@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from hunter_system.bootstrap.credentials import CredentialStore, default_store
 from hunter_system.bootstrap.paths import AppPaths
 from hunter_system.bootstrap.settings import Settings
 from hunter_system.persistence.gateway import DatabaseGateway
+from hunter_system.services.ai_service import AI_CONFIG_FILE, AIConfigStore, AIService
 from hunter_system.services.learning_service import LearningService
 from hunter_system.services.notification_service import NotificationService
 from hunter_system.services.practice_service import PracticeService
@@ -24,9 +26,17 @@ class Services:
     reevaluation: ReevaluationService
     practice: PracticeService
     notifications: NotificationService
+    ai: AIService
 
 
-def build_services(paths: AppPaths, gateway: DatabaseGateway, settings: Callable[[], Settings]) -> Services:
+def build_services(
+    paths: AppPaths,
+    gateway: DatabaseGateway,
+    settings: Callable[[], Settings],
+    credentials: CredentialStore | None = None,
+) -> Services:
+    ai_config = AIConfigStore(paths.settings_dir / AI_CONFIG_FILE)
+    ai_config.load()
     return Services(
         system=SystemService(paths, gateway, settings),
         progression=ProgressionService(gateway),
@@ -34,4 +44,5 @@ def build_services(paths: AppPaths, gateway: DatabaseGateway, settings: Callable
         reevaluation=ReevaluationService(gateway),
         practice=PracticeService(gateway, paths),
         notifications=NotificationService(gateway),
+        ai=AIService(gateway, ai_config, credentials if credentials is not None else default_store()),
     )

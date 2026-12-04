@@ -67,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         code = app.exec()
     finally:
+        services.ai.shutdown()
         gateway.shutdown()
         lock.unlock()
         log.info("Encerrado")

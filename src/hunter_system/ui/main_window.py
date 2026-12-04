@@ -67,6 +67,7 @@ from hunter_system.services.progression_service import ActivityInput, AwakeningI
 from hunter_system.services.reevaluation_service import ExamPlan, ExamSubmission
 from hunter_system.services.system_service import StartupReport
 from hunter_system.ui.async_bridge import call_async
+from hunter_system.ui.controllers.ai import AIController
 from hunter_system.ui.controllers.backup import BackupController
 from hunter_system.domain import notifications as notification_rules
 from hunter_system.ui.controllers.learning import LearningController
@@ -75,6 +76,7 @@ from hunter_system.ui.controllers.practice import PracticeController
 from hunter_system.ui.controllers.progression import ProgressionController
 from hunter_system.ui.controllers.reevaluation import ReevaluationController
 from hunter_system.ui.dialogs.activity_dialog import ActivityDialog
+from hunter_system.ui.dialogs.ai_dialog import AIConfigDialog, AIConfigResult
 from hunter_system.ui.dialogs.awakening_dialog import AwakeningDialog
 from hunter_system.ui.dialogs.discipline_detail_dialog import DisciplineDetailDialog
 from hunter_system.ui.dialogs.discipline_dialog import DisciplineDialog
@@ -95,6 +97,7 @@ from hunter_system.ui.dialogs.practice_dialogs import (
     ProjectDialog,
 )
 from hunter_system.ui.dialogs.quiz_dialog import FeedbackDialog, QuizDialog
+from hunter_system.ui.pages.ai_page import AIPage
 from hunter_system.ui.pages.backup_page import BackupPage
 from hunter_system.ui.pages.character_page import CharacterPage
 from hunter_system.ui.pages.collection_page import CollectionPage, EventsPage
@@ -118,7 +121,7 @@ log = logging.getLogger(__name__)
 NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("character", ("dashboard", "character", "collection", "notifications")),
     ("practice", ("missions", "dungeons", "events", "projects", "courses")),
-    ("learning", ("skills", "tracks", "reviews", "disciplines", "reevaluation")),
+    ("learning", ("skills", "tracks", "reviews", "disciplines", "reevaluation", "ai")),
     ("system", ("history", "backup", "settings")),
 )
 
@@ -139,6 +142,7 @@ class MainWindow(QMainWindow):
     exam_finished = Signal(bool)
     detail_shown = Signal(bool)
     practice_finished = Signal(bool)
+    ai_finished = Signal(bool)
 
     def __init__(self, services: Services, store: SettingsStore, paths: AppPaths) -> None:
         super().__init__()
@@ -166,6 +170,7 @@ class MainWindow(QMainWindow):
         self.brand = QLabel(t("app.brand"), objectName="brand")
         side.addWidget(self.brand)
         self.nav = QListWidget(objectName="nav")
+        self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         side.addWidget(self.nav, 1)
         self.bell = QPushButton(objectName="bell")
         self.bell.setToolTip(t("notifications.bell_tip"))
@@ -192,13 +197,14 @@ class MainWindow(QMainWindow):
         self.collection_page = CollectionPage()
         self.events_page = EventsPage()
         self.notifications_page = NotificationsPage()
+        self.ai_page = AIPage()
         widgets: dict[str, QWidget] = {
             "dashboard": self.dashboard, "character": self.character_page, "collection": self.collection_page,
             "notifications": self.notifications_page, "missions": self.missions_page,
             "dungeons": self.dungeons_page, "events": self.events_page, "projects": self.projects_page,
             "courses": self.courses_page, "skills": self.skills_page, "tracks": self.tracks_page,
             "reviews": self.reviews_page, "disciplines": self.disciplines_page,
-            "reevaluation": self.reevaluation_page, "history": self.history_page, "backup": self.backup_page,
+            "reevaluation": self.reevaluation_page, "ai": self.ai_page, "history": self.history_page, "backup": self.backup_page,
             "settings": self._scrolled(self.settings_page),
         }
         self.page_keys: list[str] = []
@@ -230,6 +236,13 @@ class MainWindow(QMainWindow):
         self.reevaluation = ReevaluationController(self)
         self.practice = PracticeController(self)
         self.notifications = NotificationController(self)
+        self.ai = AIController(self)
+        self.ai_page.configure_requested.connect(self.ai.configure)
+        self.ai_page.test_requested.connect(self.ai.test)
+        self.ai_page.disconnect_requested.connect(self.ai.disconnect)
+        self.ai_page.ask_requested.connect(self.ai.ask)
+        self.ai_page.import_requested.connect(self.ai.import_quiz)
+        self.ai_page.dismiss_requested.connect(self.ai.dismiss)
 
         self.backup_page.create_requested.connect(self.create_backup)
         self.backup_page.restore_requested.connect(self.backup.restore_selected)
@@ -382,6 +395,7 @@ class MainWindow(QMainWindow):
         self.reevaluation.refresh()
         self.practice.refresh()
         self.notifications.refresh()
+        self.ai.refresh()
         system = self.services.system
         self._call(system.status(), self.dashboard.show_status, self._on_background_error)
         self._call(system.recent_events(), self.dashboard.show_events, self._on_background_error)
@@ -505,6 +519,10 @@ class MainWindow(QMainWindow):
     ) -> CourseInput | None:
         dialog = CourseDialog(disciplines, skills, today, existing, self)
         return dialog.result_input() if self._exec(dialog) else None
+
+    def _ask_ai_config(self, config, has_key: bool) -> AIConfigResult | None:  # noqa: ANN001
+        dialog = AIConfigDialog(config, has_key, self)
+        return dialog.result_value() if self._exec(dialog) else None
 
     def _pick_files(self) -> list[Path]:
         names, _ = QFileDialog.getOpenFileNames(self, t("files.pick"))

@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 5). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md); visual e notificações: [visual.md](visual.md).
+Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 6). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md); visual e notificações: [visual.md](visual.md); agente de IA: [ai.md](ai.md).
 
 ## Camadas
 
@@ -10,6 +10,7 @@ services/      Casos de uso. Devolvem Futures; o trabalho roda na thread do banc
 persistence/   SQLite: conexão, transações, migrações, auditoria, backup, gateway.
 bootstrap/     Caminhos, logs e configurações (sem Qt).
 i18n/          Textos da interface (pt_BR).
+ai/            Adaptador HTTP dos provedores de IA e textos enviados (stdlib urllib).
 domain/        Regras puras (sem banco, sem Qt): curvas de nível, atributos, critérios de rank.
 content/       Conteúdo inicial: catálogo de áreas e disciplinas.
 ```
@@ -33,6 +34,7 @@ src/hunter_system/
 │   ├── study.py             caixas de Leitner, estados de conteúdo, regras de lacunas
 │   ├── exam.py              sorteio equilibrado de questões, desafios, aprovação
 │   ├── notifications.py     tipos, prioridades e onde cada notificação aparece
+│   ├── ai.py                configuração da IA, política de endereços, validação das respostas
 │   └── missions.py          tipos/estados de missão, critérios, sorteio de diárias, eventos, rubrica do Boss
 ├── content/
 │   ├── catalog.py           9 áreas e 81 disciplinas iniciais
@@ -41,7 +43,11 @@ src/hunter_system/
 ├── bootstrap/
 │   ├── paths.py             %LOCALAPPDATA%\HunterSystem (ou HUNTER_SYSTEM_HOME)
 │   ├── logging_setup.py     logs\system.log rotativo + captura de exceções não tratadas
-│   └── settings.py          settings.json validado, com gravação atômica
+│   ├── settings.py          settings.json validado, com gravação atômica
+│   └── credentials.py       chaves de API no Gerenciador de Credenciais do Windows (ctypes)
+├── ai/
+│   ├── providers.py         adaptador compatível com OpenAI (LM Studio, Ollama, APIs externas)
+│   └── prompts.py           mensagens em pt-BR com os limites de autoridade
 ├── persistence/
 │   ├── db.py                open_connection (PRAGMAs conferidos), transaction(), quick_check
 │   ├── gateway.py           1 thread + 1 conexão: o único caminho até o banco
@@ -56,7 +62,8 @@ src/hunter_system/
 │       ├── m0002_progression.py  progressão: catálogo, personagem, regras, ledgers
 │       ├── m0003_learning.py     aprendizagem: habilidades, evidências, estudo, Reavaliação
 │       ├── m0004_practice.py     prática: missões, projetos, cursos, anexos, coleção, eventos
-│       └── m0005_notifications.py  notificações (histórico, leitura única)
+│       ├── m0005_notifications.py  notificações (histórico, leitura única)
+│       └── m0006_ai.py           IA: interações (append-only) e sugestões
 ├── services/
 │   ├── system_service.py    startup, status, backup, restauração (com auditoria)
 │   ├── progression_service.py  Despertar, atividades, estornos, histórico, rank (award_activity)
@@ -65,6 +72,7 @@ src/hunter_system/
 │   ├── reevaluation_service.py  exame de Reavaliação
 │   ├── practice_service.py  missões, Dungeons/Boss, projetos, cursos, anexos, coleção, eventos
 │   ├── notification_service.py  publicar, listar, contar e marcar notificações
+│   ├── ai_service.py        agente de IA: configuração, consentimento, pedidos, sugestões (thread própria)
 │   └── container.py         build_services(): monta todos os serviços
 ├── i18n/                    t("chave") + catálogo pt_BR
 └── ui/
@@ -72,14 +80,15 @@ src/hunter_system/
     ├── theme.py             tokens de cor + QSS (ícones em ui/assets/*.svg)
     ├── formatting.py        datas locais e tamanhos em pt-BR
     ├── main_window.py       moldura, navegação e ganchos de diálogo (_ask_*, _show_*, _confirm)
-    ├── controllers/         progression, backup, learning, reevaluation, practice, notifications (L10)
+    ├── controllers/         progression, backup, learning, reevaluation, practice, notifications, ai (L10)
     ├── widgets/             skill_tree.py (árvore), notifications.py (área central + avisos)
     ├── dialogs/             Despertar, atividade, disciplina, evidência, habilidade, pergunta,
     │                        trilha, conteúdo, lacuna, questionário, exame, detalhe da disciplina,
-    │                        conclusão de missão (rubrica + anexos), missão, projeto, entrega, curso
+    │                        conclusão de missão (rubrica + anexos), missão, projeto, entrega, curso,
+    │                        configuração da IA
     └── pages/               painel, personagem, notificações, missões, Dungeons, eventos, habilidades, trilhas,
                              revisões, projetos, cursos, coleção, disciplinas, histórico,
-                             reavaliação, backup, configurações
+                             reavaliação, agente de IA, backup, configurações
 ```
 
 ## Fluxo de inicialização
@@ -95,7 +104,7 @@ src/hunter_system/
 7. A janela recebe o resultado pela `async_bridge` e atualiza as páginas.
 8. Se ainda não houve Despertar, a janela oferece o assistente.
 
-## Banco de dados (versão 5)
+## Banco de dados (versão 6)
 
 Todas as tabelas são `STRICT`; `foreign_keys=ON`.
 
@@ -151,6 +160,8 @@ O estado das habilidades não é gravado: é calculado a partir de `evidence`, `
 
 **Migração 0005 — notificações** (detalhes em [visual.md](visual.md)): `notification` — tipo, prioridade, título, linhas (JSON), origem, visual (JSON), `dedupe_key` única, data e `read_at` (só pode ser preenchido uma vez; nada é apagado).
 
+**Migração 0006 — IA** (detalhes em [ai.md](ai.md)): `ai_interaction` (append-only: tarefa, provedor, modelo, host, externo, situação, prompt/resposta truncados, tokens, duração) e `ai_suggestion` (pendente → aceita/descartada, uma única vez; nunca apagada). Configuração da IA em `settingsi.json` (sem segredos); chaves no Gerenciador de Credenciais.
+
 Eventos de auditoria: `database.created`, `database.migrated`, `backup.created`, `backup.restored`, `awakening.completed`, `rank.achieved`, `activity.registered`, `level.increased`, `activity.reversed`, `catalog.discipline_added`, `progression.daily_cap_changed` e os das Fases 3 e 4 (listas em [learning.md](learning.md#eventos-de-auditoria) e [practice.md](practice.md#eventos-de-auditoria)).
 
 ## Configurações (`settings\settings.json`)
@@ -164,6 +175,8 @@ Eventos de auditoria: `database.created`, `database.migrated`, `backup.created`,
 | `notifications_mode` | `all` | `all`, `important` ou `silent` (Fase 5) |
 | `toast_seconds` | `5` | Duração dos avisos discretos (2–15 s) |
 | `font_scale` | `100` | Tamanho da fonte, 90–140% |
+
+A IA tem configuração própria em `settingsi.json` — veja [ai.md](ai.md#configuração-decisão-i7).
 
 ## Testes
 

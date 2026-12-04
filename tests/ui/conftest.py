@@ -56,4 +56,5 @@ def window(qtbot, app_paths: AppPaths, monkeypatch: pytest.MonkeyPatch, messages
     assert blocker.args == [True]
     yield win
     win.close()
+    win.services.ai.shutdown()
     gw.shutdown()

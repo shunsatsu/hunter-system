@@ -61,6 +61,12 @@ QMainWindow, QWidget#root {{ background: {tk.bg}; }}
 QFrame#sidebar {{ background: {tk.surface_solid}; border-right: 1px solid {tk.border}; }}
 QLabel#brand {{ color: {tk.accent}; font-size: {px(20)}; font-weight: 600; letter-spacing: 3px; padding: 18px 12px; }}
 QListWidget#nav {{ background: transparent; border: none; outline: 0; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
+QScrollBar::handle {{ background: {rgba(tk.accent, 0.28)}; border-radius: 4px; min-height: 24px; min-width: 24px; }}
+QScrollBar::handle:hover {{ background: {rgba(tk.accent, 0.5)}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; border: none; background: none; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 QListWidget#plainList::item {{ padding: 8px 10px; }}
 QListWidget#plainList::item:selected {{ background: {rgba(tk.accent, 0.18)}; color: {tk.text}; }}
 QListWidget#nav::item {{ padding: 10px 16px; border-left: 3px solid transparent; color: {tk.text_muted}; }}
