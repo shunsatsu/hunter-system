@@ -30,6 +30,7 @@ RETENTION_MAX = 100
 NOTIFICATION_MODES = ("all", "important", "silent")
 TOAST_MIN, TOAST_MAX = 2, 15
 FONT_SCALE_MIN, FONT_SCALE_MAX = 90, 140
+VOLUME_MIN, VOLUME_MAX = 0, 100
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,10 @@ class Settings:
     # v0.3.0: tutoriais de uso
     tutorials_enabled: bool = True  # mostrar o tutorial na primeira visita a cada tela
     tutorials_seen: str = ""  # chaves das telas já apresentadas, separadas por vírgula
+    # v0.5.0: efeitos sonoros originais
+    sounds_enabled: bool = True
+    sound_volume: int = 40  # %
+    sound_interface: bool = True  # cliques e rolagem (além dos avisos do Sistema)
 
     def seen_tutorials(self) -> frozenset[str]:
         return frozenset(k for k in self.tutorials_seen.split(",") if k)
@@ -63,6 +68,8 @@ class Settings:
             found["toast_seconds"] = f"A duração dos avisos deve ficar entre {TOAST_MIN} e {TOAST_MAX} segundos."
         if not FONT_SCALE_MIN <= self.font_scale <= FONT_SCALE_MAX:
             found["font_scale"] = f"O tamanho da fonte deve ficar entre {FONT_SCALE_MIN}% e {FONT_SCALE_MAX}%."
+        if not VOLUME_MIN <= self.sound_volume <= VOLUME_MAX:
+            found["sound_volume"] = f"O volume deve ficar entre {VOLUME_MIN}% e {VOLUME_MAX}%."
         if len(self.tutorials_seen) > 2000 or not all(k.replace("_", "").isalnum() for k in self.seen_tutorials()):
             found["tutorials_seen"] = "Lista de tutoriais vistos inválida."
         return found

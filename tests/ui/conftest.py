@@ -52,6 +52,10 @@ def window(qtbot, app_paths: AppPaths, monkeypatch: pytest.MonkeyPatch, messages
     # Tutoriais da primeira visita: registrados em vez de abrir a janela.
     win.shown_tutorials = []
     monkeypatch.setattr(win, "_show_tutorial", win.shown_tutorials.append)
+    # Sons: registrados em vez de tocar.
+    win.played_sounds = []
+    monkeypatch.setattr(win, "_sound_event", lambda name: name and win.played_sounds.append(name))
+    win.sound.backend = None
     qtbot.addWidget(win)
     win.show()
     with qtbot.waitSignal(win.startup_finished, timeout=10_000) as blocker:

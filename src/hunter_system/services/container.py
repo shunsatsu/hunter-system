@@ -10,6 +10,7 @@ from hunter_system.bootstrap.paths import AppPaths
 from hunter_system.bootstrap.settings import Settings
 from hunter_system.persistence.gateway import DatabaseGateway
 from hunter_system.services.ai_service import AI_CONFIG_FILE, AIConfigStore, AIService
+from hunter_system.services.lab_service import LabService
 from hunter_system.services.learning_service import LearningService
 from hunter_system.services.notification_service import NotificationService
 from hunter_system.services.practice_service import PracticeService
@@ -29,6 +30,7 @@ class Services:
     notifications: NotificationService
     ai: AIService
     security: SecurityService
+    labs: LabService
 
 
 def build_services(
@@ -49,4 +51,5 @@ def build_services(
         notifications=NotificationService(gateway),
         ai=ai,
         security=SecurityService(paths, gateway, ai),
+        labs=LabService(gateway),
     )

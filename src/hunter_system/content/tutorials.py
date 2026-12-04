@@ -176,6 +176,20 @@ TUTORIALS: dict[str, Tutorial] = {
         Step("Lacunas",
              "Anote dúvidas e pontos fracos como lacunas e feche-as quando resolver."),
     )),
+    "labs": Tutorial("Laboratórios", (
+        Step("Prática que valida o estudo",
+             "Cada disciplina tem pelo menos um laboratório: consultas SQL rodam num banco de teste, código "
+             "Python roda e é comparado com a saída esperada, e perguntas de comando ou cálculo têm resposta exata."),
+        Step("Roteiros guiados",
+             "Quando o app não consegue corrigir sozinho (ex.: montar um servidor), o laboratório é um roteiro: "
+             "marque os passos e escreva um relatório. É autodeclarado."),
+        Step("Revisão espaçada",
+             "Aprovou? O laboratório volta em 3, 7, 14, 30 e 60 dias. Reprovou? Volta amanhã, sem perder nada. "
+             "Use o filtro \"Revisões vencidas\"; o número no menu mostra quantas estão para hoje."),
+        Step("XP e evidências",
+             "A 1ª aprovação dá XP de laboratório e, se o laboratório for ligado a uma habilidade desbloqueável, "
+             "registra evidência. Revisões vencidas aprovadas dão um XP menor."),
+    )),
     "disciplines": Tutorial("Disciplinas", (
         Step("Visão por disciplina",
              "Nível e XP de cada disciplina. A autoavaliação do Despertar aparece separada e não conta "

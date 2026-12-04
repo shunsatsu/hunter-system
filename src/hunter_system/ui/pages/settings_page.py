@@ -20,6 +20,8 @@ from hunter_system.bootstrap.settings import (
     RETENTION_MIN,
     TOAST_MAX,
     TOAST_MIN,
+    VOLUME_MAX,
+    VOLUME_MIN,
     Settings,
 )
 from hunter_system.i18n import t
@@ -33,6 +35,7 @@ class SettingsPage(QWidget):
     daily_cap_save_requested = Signal(int)
     practice_save_requested = Signal(object)  # PracticeSettings
     tutorials_reset_requested = Signal()
+    sound_test_requested = Signal(int)  # volume
 
     def __init__(self, settings: Settings) -> None:
         super().__init__()
@@ -86,6 +89,27 @@ class SettingsPage(QWidget):
         thint = QLabel(t("settings.tutorials_hint"), objectName="muted")
         thint.setWordWrap(True)
         layout.addWidget(thint)
+
+        layout.addWidget(QLabel(t("settings.section.sounds"), objectName="sectionTitle"))
+        self.sounds = QCheckBox(t("settings.sounds_enabled"))
+        layout.addWidget(self.sounds)
+        self.sound_interface = QCheckBox(t("settings.sound_interface"))
+        layout.addWidget(self.sound_interface)
+        srow = QHBoxLayout()
+        srow.addWidget(QLabel(t("settings.sound_volume")))
+        self.sound_volume = QSpinBox()
+        self.sound_volume.setRange(VOLUME_MIN, VOLUME_MAX)
+        self.sound_volume.setSingleStep(10)
+        self.sound_volume.setSuffix(" %")
+        srow.addWidget(self.sound_volume)
+        srow.addStretch(1)
+        self.sound_test_btn = QPushButton(t("settings.sound_test"))
+        srow.addWidget(self.sound_test_btn)
+        layout.addLayout(srow)
+        shint = QLabel(t("settings.sounds_hint"), objectName="muted")
+        shint.setWordWrap(True)
+        layout.addWidget(shint)
+        self.sounds.toggled.connect(lambda on: (self.sound_interface.setEnabled(on), self.sound_volume.setEnabled(on)))
 
         layout.addWidget(QLabel(t("settings.section.backup"), objectName="sectionTitle"))
         self.auto_backup = QCheckBox(t("settings.auto_backup"))
@@ -161,6 +185,7 @@ class SettingsPage(QWidget):
 
         self.save_btn.clicked.connect(lambda: self.save_requested.emit(self.current()))
         self.tutorials_reset_btn.clicked.connect(self.tutorials_reset_requested)
+        self.sound_test_btn.clicked.connect(lambda: self.sound_test_requested.emit(self.sound_volume.value()))
         self.cap_btn.clicked.connect(lambda: self.daily_cap_save_requested.emit(self.daily_cap.value()))
         self.practice_btn.clicked.connect(lambda: self.practice_save_requested.emit(self.current_practice()))
         self.set_settings(settings)
@@ -191,6 +216,11 @@ class SettingsPage(QWidget):
         self.toast_seconds.setValue(s.toast_seconds)
         self.notifications_mode.setCurrentIndex(max(0, self.notifications_mode.findData(s.notifications_mode)))
         self.tutorials.setChecked(s.tutorials_enabled)
+        self.sounds.setChecked(s.sounds_enabled)
+        self.sound_interface.setChecked(s.sound_interface)
+        self.sound_volume.setValue(s.sound_volume)
+        self.sound_interface.setEnabled(s.sounds_enabled)
+        self.sound_volume.setEnabled(s.sounds_enabled)
 
     def set_tutorials_enabled(self, enabled: bool) -> None:
         self.tutorials.setChecked(enabled)
@@ -205,4 +235,7 @@ class SettingsPage(QWidget):
             toast_seconds=self.toast_seconds.value(),
             font_scale=self.font_scale.value(),
             tutorials_enabled=self.tutorials.isChecked(),
+            sounds_enabled=self.sounds.isChecked(),
+            sound_volume=self.sound_volume.value(),
+            sound_interface=self.sound_interface.isChecked(),
         )

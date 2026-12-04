@@ -12,10 +12,13 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QUrl, Signal
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPropertyAnimation, Qt, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QAbstractButton,
+    QAbstractItemView,
     QApplication,
+    QComboBox,
     QDialog,
     QFileDialog,
     QFrame,
@@ -56,6 +59,8 @@ from hunter_system.services.learning_service import (
     SkillInput,
     TrackInput,
 )
+from hunter_system.content.labs import Lab
+from hunter_system.services.lab_service import LabSubmission
 from hunter_system.services.practice_service import (
     CompletionInput,
     CourseInput,
@@ -72,6 +77,7 @@ from hunter_system.ui.async_bridge import call_async
 from hunter_system.ui.controllers.ai import AIController
 from hunter_system.ui.controllers.backup import BackupController
 from hunter_system.domain import notifications as notification_rules
+from hunter_system.ui.controllers.labs import LabsController
 from hunter_system.ui.controllers.learning import LearningController
 from hunter_system.ui.controllers.notifications import NotificationController
 from hunter_system.ui.controllers.practice import PracticeController
@@ -84,6 +90,7 @@ from hunter_system.ui.dialogs.awakening_dialog import AwakeningDialog
 from hunter_system.ui.dialogs.discipline_detail_dialog import DisciplineDetailDialog
 from hunter_system.ui.dialogs.discipline_dialog import DisciplineDialog
 from hunter_system.ui.dialogs.exam_dialog import ExamDialog
+from hunter_system.ui.dialogs.lab_dialog import LabDialog
 from hunter_system.ui.dialogs.learning_dialogs import (
     ContentDialog,
     EvidenceDialog,
@@ -111,6 +118,7 @@ from hunter_system.ui.pages.collection_page import CollectionPage, EventsPage
 from hunter_system.ui.pages.dashboard import DashboardPage
 from hunter_system.ui.pages.disciplines_page import DisciplinesPage
 from hunter_system.ui.pages.history_page import HistoryPage
+from hunter_system.ui.pages.labs_page import LabsPage
 from hunter_system.ui.pages.missions_page import MissionsPage
 from hunter_system.ui.pages.notifications_page import NotificationsPage
 from hunter_system.ui.pages.projects_page import CoursesPage, ProjectsPage
@@ -120,6 +128,7 @@ from hunter_system.ui.pages.security_page import SecurityPage
 from hunter_system.ui.pages.settings_page import SettingsPage
 from hunter_system.ui.pages.skills_page import SkillsPage
 from hunter_system.ui.pages.tracks_page import TracksPage
+from hunter_system.ui.sound import SoundPlayer
 from hunter_system.ui.theme import TOKENS, build_qss, tokens_for
 from hunter_system.ui.widgets.notifications import Motion, Presentation, SystemOverlay, ToastHost
 
@@ -129,9 +138,29 @@ log = logging.getLogger(__name__)
 NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("character", ("dashboard", "character", "collection", "notifications")),
     ("practice", ("missions", "dungeons", "events", "projects", "courses")),
-    ("learning", ("skills", "tracks", "catalog", "reviews", "disciplines", "reevaluation", "ai")),
+    ("learning", ("skills", "tracks", "catalog", "reviews", "labs", "disciplines", "reevaluation", "ai")),
     ("system", ("history", "security", "backup", "settings")),
 )
+
+
+class InterfaceSounds(QObject):
+    """Filtro da aplicação: clique em controles → "click"; roda do mouse → "scroll"."""
+
+    def __init__(self, play, parent: QObject | None = None) -> None:  # noqa: ANN001
+        super().__init__(parent)
+        self._play = play
+
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
+        kind = event.type()
+        if kind == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            target = obj
+            if isinstance(target, QWidget) and isinstance(target.parent(), QAbstractItemView):
+                target = target.parent()  # clique numa linha de lista/tabela chega pelo viewport
+            if isinstance(target, (QAbstractButton, QComboBox, QAbstractItemView)) and target.isEnabled():
+                self._play("click")
+        elif kind == QEvent.Type.Wheel and isinstance(obj, QWidget) and not obj.isWindow():
+            self._play("scroll")
+        return False
 
 
 class MainWindow(QMainWindow):
@@ -152,6 +181,7 @@ class MainWindow(QMainWindow):
     practice_finished = Signal(bool)
     ai_finished = Signal(bool)
     security_finished = Signal(bool)
+    lab_finished = Signal(bool)
 
     def __init__(self, services: Services, store: SettingsStore, paths: AppPaths) -> None:
         super().__init__()
@@ -165,6 +195,11 @@ class MainWindow(QMainWindow):
         self._overview: CharacterOverview | None = None
         self._awakening_offered = False
         self.offer_awakening_on_startup = True
+        self.sound = SoundPlayer(paths.cache / "sounds")
+        self._interface_sounds = InterfaceSounds(lambda name: self._sound_event(name), self)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self._interface_sounds)
 
         self.setWindowTitle(t("app.title"))
         self.resize(1240, 780)
@@ -200,6 +235,7 @@ class MainWindow(QMainWindow):
         self.tracks_page = TracksPage()
         self.catalog_page = CatalogPage()
         self.reviews_page = ReviewsPage()
+        self.labs_page = LabsPage()
         self.disciplines_page = DisciplinesPage()
         self.history_page = HistoryPage()
         self.reevaluation_page = ReevaluationPage()
@@ -220,7 +256,7 @@ class MainWindow(QMainWindow):
             "dungeons": self.dungeons_page, "events": self.events_page, "projects": self.projects_page,
             "courses": self.courses_page, "skills": self.skills_page, "tracks": self.tracks_page,
             "catalog": self.catalog_page,
-            "reviews": self.reviews_page, "disciplines": self.disciplines_page,
+            "reviews": self.reviews_page, "labs": self.labs_page, "disciplines": self.disciplines_page,
             "reevaluation": self.reevaluation_page, "ai": self.ai_page, "history": self.history_page, "security": self.security_page, "backup": self.backup_page,
             "settings": self._scrolled(self.settings_page),
         }
@@ -254,6 +290,7 @@ class MainWindow(QMainWindow):
         self.learning = LearningController(self)
         self.reevaluation = ReevaluationController(self)
         self.practice = PracticeController(self)
+        self.labs = LabsController(self)
         self.notifications = NotificationController(self)
         self.ai = AIController(self)
         self.ai_page.configure_requested.connect(self.ai.configure)
@@ -280,6 +317,7 @@ class MainWindow(QMainWindow):
         self.backup_page.open_folder_requested.connect(self.backup.open_folder)
         self.settings_page.save_requested.connect(self.save_settings)
         self.settings_page.tutorials_reset_requested.connect(self.reset_tutorials)
+        self.settings_page.sound_test_requested.connect(self.test_sound)
         self.settings_page.daily_cap_save_requested.connect(self.progression.save_daily_cap)
         self.character_page.awaken_requested.connect(self.start_awakening)
         self.character_page.activity_requested.connect(self.register_activity)
@@ -391,6 +429,9 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: ANN001, N802
         # Resultados que chegarem depois disto são descartados: o banco pode já estar fechado.
         self._closing = True
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self._interface_sounds)
         super().closeEvent(event)
 
     def start(self) -> None:
@@ -409,6 +450,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(message, 8000)
         self.backup_page.set_busy(False)
         self.refresh()
+        self.sound.warm_up()
         self.startup_finished.emit(True)
 
     def _on_startup_error(self, exc: BaseException) -> None:
@@ -431,6 +473,7 @@ class MainWindow(QMainWindow):
         self.learning.refresh()
         self.reevaluation.refresh()
         self.practice.refresh()
+        self.labs.refresh()
         self.notifications.refresh()
         self.ai.refresh()
         system = self.services.system
@@ -514,6 +557,8 @@ class MainWindow(QMainWindow):
         if isinstance(app, QApplication):
             app.setStyleSheet(build_qss(settings, tokens))
         self.character_page.animate = settings.animations_enabled and not settings.reduce_effects
+        self.sound.configure(enabled=settings.sounds_enabled, volume=settings.sound_volume,
+                             interface=settings.sound_interface)
         if settings.reduce_effects:
             self.brand.setGraphicsEffect(None)
         else:
@@ -634,8 +679,39 @@ class MainWindow(QMainWindow):
     def _show_discipline_detail(self, detail: DisciplineDetail) -> None:
         DisciplineDetailDialog(detail, self, on_study=self._show_study).exec()
 
+    def _ask_lab(self, lab: Lab, draft: LabSubmission | None) -> LabSubmission | None:
+        dialog = LabDialog(lab, draft, self)
+        return dialog.submission() if self._exec(dialog) else None
+
+    def _show_lab_result(self, title: str, html: str) -> None:
+        dialog = StudyDialog(title, html, self._open_url, self)
+        dialog.setWindowTitle(t("labs.result_title", title=title))
+        dialog.exec()
+
+    def set_labs_due(self, count: int) -> None:
+        """Mostra no menu quantos laboratórios estão com revisão vencida."""
+        for row in range(self.nav.count()):
+            item = self.nav.item(row)
+            if item.data(Qt.ItemDataRole.UserRole) == "labs":
+                item.setText(t("nav.labs_due", count=count) if count else t("nav.labs"))
+
     def show_discipline_study(self, code: str, name: str) -> None:
         self._show_study(name, discipline_html(name, code))
+
+    def _sound_event(self, name: str | None) -> None:
+        """Gancho único dos efeitos sonoros (os testes registram em vez de tocar)."""
+        if name and not self._closing:
+            self.sound.play(name)
+
+    def test_sound(self, volume: int) -> None:
+        """Botão "Testar som": toca o som de subir de nível no volume escolhido (mesmo desligado)."""
+        current = self.sound.volume
+        self.sound.volume = volume
+        try:
+            if not self.sound.play("level_up", force=True):
+                self.statusBar().showMessage(t("settings.sound_unavailable"), 6000)
+        finally:
+            self.sound.volume = current
 
     def _presentation(self, title: str, lines: list[str], kind: str, seconds: float) -> Presentation:
         d = notification_rules.kind_def(kind)

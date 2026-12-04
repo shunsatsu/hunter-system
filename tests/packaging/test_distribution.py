@@ -34,7 +34,8 @@ def test_self_test_passes_and_never_touches_the_data_folder(tmp_path: Path, _iso
     assert data["ok"] and data["temp_removed"] and data["version"] == __version__
     assert data["steps"]["database"]["schema_version"] == data["steps"]["database"]["latest"]
     assert set(data["steps"]["integrity"].values()) == {"ok"}
-    assert data["steps"]["window"]["pages"] >= 19
+    assert data["steps"]["window"]["pages"] >= 21
+    assert data["steps"]["lab_runner"]["stdout"] == "42"
     assert not _isolate_home.exists()  # nem a pasta de dados (de teste) foi criada
 
 

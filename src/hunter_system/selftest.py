@@ -68,6 +68,12 @@ def run_self_test(report_path: Path) -> int:
         steps["assets"] = assets
         if not assets:
             raise RuntimeError(f"recursos ausentes em {ASSETS_DIR}")
+        from hunter_system.lab_runner import run_code
+
+        lab = run_code("print(int(input()) * 2)", "21\n", timeout=30)
+        steps["lab_runner"] = {"stdout": lab.stdout.strip(), "error": lab.error[-200:], "timed_out": lab.timed_out}
+        if lab.stdout.strip() != "42":
+            raise RuntimeError("o executor de laboratórios de Python não funcionou")
         window = MainWindow(services, store, paths)
         steps["window"] = {"pages": len(window.page_keys)}
         window.close()

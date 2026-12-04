@@ -18,6 +18,7 @@ from hunter_system.services.notification_service import Notification, Notificati
 from hunter_system.services.progression_service import ActivityResult
 from hunter_system.services.skill_states import SkillChange
 from hunter_system.ui.controllers.base import Controller
+from hunter_system.ui.sound import sound_for_kind
 
 REPEAT_WINDOW = 30.0
 
@@ -88,6 +89,8 @@ class NotificationController(Controller):
 
     def _present(self, kind: str, title: str, lines: tuple[str, ...], priority: str) -> None:
         where = rules.presentation(priority, self.w._store.current.notifications_mode)
+        if where in ("central", "toast"):
+            self.w._sound_event(sound_for_kind(kind, priority))
         if where == "central":
             self.w._show_system_message(title, list(lines), kind=kind)
         elif where == "toast":

@@ -87,6 +87,32 @@ questionários e trilhas próprias. Disciplinas criadas por você mostram só os
 Os 175 links dos guias foram abertos em 2026-12-04 (verificação automática + navegador para sites que
 bloqueiam robôs). As mesmas regras valem: só `https`, sem rastreamento, e nada vira evidência sozinho.
 
+## Laboratórios (v0.5.0)
+
+A página **Aprendizagem → Laboratórios** tem 99 laboratórios (`content/labs/`), pelo menos um por disciplina.
+Quatro tipos:
+
+| Tipo | Como é corrigido |
+|---|---|
+| **SQL** | Sua consulta roda num banco SQLite novo, em memória, criado a cada envio; o resultado é comparado com o da solução (com ou sem ordem, conforme o laboratório). Laboratórios de `CREATE`/`INSERT`/`UPDATE` conferem o estado final com uma consulta de checagem. `ATTACH` é bloqueado e há limite de execução. |
+| **Python** | O código roda **no seu computador, num processo separado** (o próprio app com `--run-lab-code`), com limite de 5 segundos por caso de teste; a saída é comparada com a esperada. Só Python básico (sem bibliotecas externas). |
+| **Respostas exatas** | Comandos, portas, cálculos, termos. Maiúsculas, acentos, crases e espaços extras não importam; aprova com 80%. |
+| **Roteiro guiado** | Para o que o app não consegue verificar (servidores, contas, VMs): marque todos os passos e escreva um relatório de pelo menos 80 caracteres. É **autodeclarado**. |
+
+**XP e evidências (sem pagar duas vezes):**
+
+- 1ª aprovação de cada laboratório: regra **"Exercício ou laboratório"** (ID determinístico por laboratório).
+- Se o laboratório for ligado a uma habilidade (21 deles: Python, Linux, Redes, Git e SQL), a 1ª aprovação
+  registra evidência: **exercício (nível 2)** quando corrigido pelo app; **laboratório (nível 3)** quando é roteiro.
+  Habilidade bloqueada não recebe evidência (o XP vem do mesmo jeito).
+- Revisão vencida aprovada: **atividade simples**, uma vez por data de vencimento.
+- Reprovar não tira nada.
+
+**Revisão espaçada:** aprovado → volta em 3, 7, 14, 30 e 60 dias; reprovado → volta no dia seguinte e a
+sequência recomeça. O menu mostra "Laboratórios (N)" quando há N revisões vencidas. Cada tentativa fica na
+tabela append-only `lab_attempt` (migração 7), e o calendário é recalculado do histórico. Ao reabrir um
+laboratório reprovado, o último envio volta preenchido.
+
 ## Questionários e revisões (L6)
 
 - **Questionário de habilidade:** até 5 perguntas sorteadas da habilidade. Aprovação: 70% ou mais.
@@ -146,7 +172,7 @@ Se o exame for cancelado no meio, a tentativa fica registrada como "Não conclu�
 
 `skill.created`, `skill.state_changed`, `evidence.registered`, `evidence.reversed`, `question.created`,
 `quiz.finished`, `review.finished`, `track.created`, `content.created`, `content.started`, `content.studied`,
-`gap.recorded`, `gap.closed`, `reevaluation.started`, `reevaluation.finished`, `rank.achieved`.
+`gap.recorded`, `gap.closed`, `reevaluation.started`, `reevaluation.finished`, `rank.achieved`, `lab.finished`.
 
 ## Limites conhecidos
 
@@ -156,3 +182,5 @@ Se o exame for cancelado no meio, a tentativa fica registrada como "Não conclu�
 - Estornar uma atividade de XP (Histórico) não desfaz o estado de estudo do conteúdo nem a evidência do questionário: corrija pela tela de Habilidades.
 - 3 perguntas por habilidade no conteúdo inicial: os questionários iniciais têm 3 perguntas até você criar mais.
 - O sorteio de perguntas não evita repetir a mesma pergunta em tentativas seguidas.
+- Laboratórios de Python no executável instalado têm só a biblioteca padrão que o pacote inclui (sem `tkinter`,
+  `unittest` etc.). Laboratórios de roteiro são autodeclarados: o app não confere o que você fez fora dele.

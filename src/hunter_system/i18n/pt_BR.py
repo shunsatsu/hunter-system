@@ -1159,4 +1159,79 @@ MESSAGES: dict[str, str] = {
         "Guia escrito pelo SYSTEM; o conteúdo completo está nas fontes oficiais. Links verificados em {date}. "
         "Estudou? Registre a atividade ou o curso para ganhar XP."
     ),
+    # ------------------------------------------------------------ laboratórios (v0.5.0)
+    "nav.labs": "Laboratórios",
+    "nav.labs_due": "Laboratórios ({count})",
+    "labs.title": "Laboratórios",
+    "labs.subtitle": (
+        "Simulações práticas para cada disciplina. SQL, Python e respostas exatas são corrigidos na hora; "
+        "roteiros guiados são autodeclarados. Aprovou? Volta para revisão em 3, 7, 14, 30 e 60 dias."
+    ),
+    "labs.summary": "Revisões vencidas: {due}  ·  Aprovados: {passed} de {total}",
+    "labs.filter": "Mostrar:",
+    "labs.filter_due": "Revisões vencidas",
+    "labs.filter_all": "Todos",
+    "labs.filter_new": "Ainda não feitos",
+    "labs.filter_area": "Área: {area}",
+    "labs.start": "Iniciar laboratório",
+    "labs.col.title": "Laboratório",
+    "labs.col.discipline": "Disciplina",
+    "labs.col.kind": "Tipo",
+    "labs.col.status": "Situação",
+    "labs.col.next": "Próxima revisão",
+    "labs.kind.sql": "SQL (corrigido)",
+    "labs.kind.python": "Python (corrigido)",
+    "labs.kind.answer": "Respostas exatas",
+    "labs.kind.guided": "Roteiro guiado",
+    "labs.status.new": "Novo",
+    "labs.status.due": "Revisar hoje",
+    "labs.status.passed": "Aprovado",
+    "labs.status.failed": "Reprovado",
+    "labs.minutes": "cerca de {minutes} min",
+    "labs.scenario": "Cenário:",
+    "labs.task": "Tarefa:",
+    "labs.hints": "Dicas:",
+    "labs.answer_count": "{count} perguntas com resposta exata (aprova com 80% de acertos).",
+    "labs.history": "Tentativas: {attempts}. Última: {last}.",
+    "labs.next_review": "Próxima revisão: {day}",
+    "labs.rules": (
+        "1ª aprovação: XP de laboratório (+ evidência na habilidade ligada, se ela não estiver bloqueada). "
+        "Revisão vencida aprovada: XP menor. Reprovar não tira nada."
+    ),
+    "labs.empty": "Nenhum laboratório neste filtro. Escolha \"Todos\" para ver a lista completa.",
+    "labs.dialog_title": "Laboratório: {title}",
+    "labs.sql_label": "Sua consulta (o banco de teste é recriado a cada envio):",
+    "labs.python_label": "Seu código (lê com input() e escreve com print()):",
+    "labs.python_note": (
+        "O código roda no seu computador num processo separado, com limite de 5 segundos. "
+        "Use só Python básico: bibliotecas externas não estão disponíveis."
+    ),
+    "labs.answer_note": "Maiúsculas, acentos e espaços extras não importam.",
+    "labs.checklist": "Roteiro (marque o que você fez):",
+    "labs.report": "Relatório: {hint}",
+    "labs.submit": "Enviar para correção",
+    "labs.cancel": "Cancelar",
+    "labs.grading": "Corrigindo o laboratório…",
+    "labs.result_title": "Resultado: {title}",
+    "labs.passed": "Laboratório aprovado",
+    "labs.failed": "Ainda não foi desta vez",
+    "labs.score": "Acertos: {score} de {total}",
+    "labs.preview": "Prévia do seu resultado:",
+    "labs.retry": "Abra o laboratório de novo: o seu último envio fica salvo para você corrigir. Ele volta para revisão amanhã.",
+    "labs.first_pass": "Primeira aprovação: XP de laboratório concedido.",
+    "labs.review_xp": "Revisão em dia: XP de revisão concedido.",
+    "labs.no_xp": "Já aprovado antes e sem revisão vencida hoje: sem XP desta vez.",
+    "labs.evidence": "Evidência registrada em: {skill}",
+    "labs.evidence_locked": "{skill} ainda está bloqueada: a evidência não foi registrada (o XP foi).",
+    # ------------------------------------------------------------ sons (v0.5.0)
+    "settings.section.sounds": "Sons",
+    "settings.sounds_enabled": "Tocar efeitos sonoros (avisos do Sistema, subir de nível, erros)",
+    "settings.sound_interface": "Sons de interface (clique em opções e rolagem)",
+    "settings.sound_volume": "Volume dos efeitos:",
+    "settings.sound_test": "Testar som",
+    "settings.sound_unavailable": "Não foi possível tocar o som neste computador.",
+    "settings.sounds_hint": (
+        "Sons originais do SYSTEM, gerados pelo próprio app (nenhum som de anime ou de terceiros). "
+        "Salve as configurações para aplicar o volume."
+    ),
 }

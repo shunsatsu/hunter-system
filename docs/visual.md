@@ -53,12 +53,15 @@ Código: `domain/notifications.py`, `persistence/migrations/m0005_notifications.
 | `font_scale` | `100` | 90–140 (%) |
 | `tutorials_enabled` | `true` | mostrar o tutorial na primeira visita a cada tela |
 | `tutorials_seen` | `""` | telas já apresentadas, separadas por vírgula |
+| `sounds_enabled` | `true` | tocar efeitos sonoros |
+| `sound_volume` | `40` | 0–100 (%) |
+| `sound_interface` | `true` | sons de clique e rolagem |
 
 Valor inválido em um campo volta ao padrão **só naquele campo** (com aviso no log).
 
 ## Tutoriais de uso (v0.3.0)
 
-Cada uma das 20 telas tem um tutorial curto, passo a passo (`content/tutorials.py`), numa janela não modal
+Cada uma das 21 telas tem um tutorial curto, passo a passo (`content/tutorials.py`), numa janela não modal
 com **Anterior / Próximo / Concluir**.
 
 - **Automático:** na primeira visita a cada tela (depois que os dados carregam), o tutorial abre sozinho e a
@@ -70,6 +73,26 @@ com **Anterior / Próximo / Concluir**.
   aberta a qualquer momento, mesmo com os automáticos desligados. "Rever todos os tutoriais" limpa a lista de
   vistos e religa os automáticos.
 - Salvar o formulário de Configurações mantém a lista de vistos; o autoteste não abre tutoriais.
+
+## Efeitos sonoros (v0.5.0)
+
+Os sons são **originais**: sintetizados pelo próprio app (`ui/sound.py`, senos, harmônicos e envelopes), sem
+copiar áudio de nenhuma obra. Ficam em `<dados>\cache\sounds` como WAV com o volume aplicado e tocam pelo
+`winsound` do Windows, sem travar a interface.
+
+| Som | Quando toca |
+|---|---|
+| clique | botões, listas, tabelas e caixas de seleção (botão esquerdo) |
+| rolagem | roda do mouse (no máximo a cada 90 ms) |
+| aviso | notificação importante sem som próprio |
+| notificação | aviso comum (canto da tela) |
+| sucesso | missão, Dungeon, projeto ou evento concluído; habilidade desbloqueada; conquista |
+| subir de nível | nível, rank, habilidade dominada, Boss vencido, Despertar |
+| erro | habilidade perdida, Boss reprovado, laboratório reprovado |
+
+Um som mais importante não é cortado por um menos importante. Notificações no modo "silencioso" (que vão só
+para o histórico) não tocam som. **Configurações → Sons:** liga/desliga geral, sons de interface à parte,
+volume e **Testar som**. Se o Windows não conseguir tocar, os sons se desligam até o app reiniciar, sem erro.
 
 ## Painel
 
