@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QHBoxLayout,
+    QPushButton,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from hunter_system.i18n import t
+from hunter_system.services.progression_service import DisciplineProgress
+from hunter_system.ui.pages.common import fit_columns as _fit
+from hunter_system.ui.pages.common import make_table as _table
+from hunter_system.ui.pages.common import page_header
+
+
+class DisciplinesPage(QWidget):
+    add_requested = Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        root = QVBoxLayout(self)
+        root.setContentsMargins(32, 28, 32, 28)
+        root.setSpacing(10)
+        page_header(root, t("disciplines.title"), t("disciplines.subtitle"))
+
+        top = QHBoxLayout()
+        self.only_active = QCheckBox(t("disciplines.only_active"))
+        top.addWidget(self.only_active)
+        top.addStretch(1)
+        self.add_btn = QPushButton(t("disciplines.add"))
+        top.addWidget(self.add_btn)
+        root.addLayout(top)
+
+        self.table = _table(
+            [t(f"disciplines.col.{c}") for c in ("area", "name", "level", "xp", "progress", "self")]
+        )
+        root.addWidget(self.table, 1)
+        self._items: list[DisciplineProgress] = []
+        self.only_active.toggled.connect(lambda _: self._render())
+        self.add_btn.clicked.connect(self.add_requested)
+
+    def show_progress(self, items: list[DisciplineProgress]) -> None:
+        self._items = sorted(items, key=lambda p: -p.level.total_xp)  # estável: mantém a ordem do catálogo
+        self._render()
+
+    def _render(self) -> None:
+        self.table.setRowCount(0)
+        for p in self._items:
+            if self.only_active.isChecked() and p.level.total_xp <= 0:
+                continue
+            row = self.table.rowCount()
+            self.table.insertRow(row)
+            name = p.discipline.name + (t("disciplines.custom") if p.discipline.is_custom else "")
+            assessed = t(f"assess.{p.self_assessment}") if p.self_assessment is not None else "—"
+            cells = (
+                p.discipline.area_name,
+                name,
+                str(p.level.level),
+                str(p.level.total_xp),
+                f"{p.level.xp_into_level} / {p.level.xp_for_next}",
+                assessed,
+            )
+            for col, text in enumerate(cells):
+                self.table.setItem(row, col, QTableWidgetItem(text))
+        _fit(self.table)

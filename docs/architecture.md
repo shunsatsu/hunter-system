@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 1).
+Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 2). Regras de progressão: [progression.md](progression.md).
 
 ## Camadas
 
@@ -10,10 +10,11 @@ services/      Casos de uso. Devolvem Futures; o trabalho roda na thread do banc
 persistence/   SQLite: conexão, transações, migrações, auditoria, backup, gateway.
 bootstrap/     Caminhos, logs e configurações (sem Qt).
 i18n/          Textos da interface (pt_BR).
-domain/        (Fase 2+) Regras puras: curva de nível, ranks, máquinas de estado.
+domain/        Regras puras (sem banco, sem Qt): curvas de nível, atributos, critérios de rank.
+content/       Conteúdo inicial: catálogo de áreas e disciplinas.
 ```
 
-Regra de dependência: `ui → services → persistence/bootstrap`. Nada em `persistence` ou `services` importa Qt.
+Regra de dependência: `ui → services → persistence/bootstrap`, e qualquer camada pode usar `domain`. Nada em `domain`, `persistence` ou `services` importa Qt.
 
 ## Estrutura de arquivos
 
@@ -24,6 +25,12 @@ src/hunter_system/
 ├── app.py                   monta tudo: pastas, logs, trava de instância única, janela
 ├── clock.py                 datas em UTC (ISO 8601)
 ├── errors.py                hierarquia de erros com mensagens para o usuário
+├── domain/
+│   ├── levels.py            LevelCurve: XP por nível, progresso dentro do nível
+│   ├── attributes.py        atributos, valor exibido 10+⌊√pontos⌋, Inteligência derivada
+│   └── ranks.py             critérios E→S e avaliação (com fase em que cada critério chega)
+├── content/
+│   └── catalog.py           9 áreas e 81 disciplinas iniciais
 ├── bootstrap/
 │   ├── paths.py             %LOCALAPPDATA%\HunterSystem (ou HUNTER_SYSTEM_HOME)
 │   ├── logging_setup.py     logs\system.log rotativo + captura de exceções não tratadas
@@ -33,18 +40,23 @@ src/hunter_system/
 │   ├── gateway.py           1 thread + 1 conexão: o único caminho até o banco
 │   ├── audit.py             audit_log append-only com hash encadeado
 │   ├── backup.py            criar / validar / listar / restaurar / retenção
+│   ├── progression_repo.py  SQL de personagem, atividades, ledgers e ranks
 │   └── migrations/
 │       ├── runner.py        executor versionado (PRAGMA user_version)
-│       └── m0001_initial.py schema_migration, app_meta, audit_log + triggers
+│       ├── m0001_initial.py schema_migration, app_meta, audit_log + triggers
+│       └── m0002_progression.py  progressão: catálogo, personagem, regras, ledgers
 ├── services/
-│   └── system_service.py    startup, status, backup, restauração (com auditoria)
+│   ├── system_service.py    startup, status, backup, restauração (com auditoria)
+│   └── progression_service.py  Despertar, atividades, estornos, histórico, rank
 ├── i18n/                    t("chave") + catálogo pt_BR
 └── ui/
     ├── async_bridge.py      entrega resultados de Futures na thread da interface
-    ├── theme.py             tokens de cor + QSS
+    ├── theme.py             tokens de cor + QSS (ícones em ui/assets/*.svg)
     ├── formatting.py        datas locais e tamanhos em pt-BR
     ├── main_window.py       navegação lateral e orquestração dos diálogos
-    └── pages/               painel, backup, configurações e páginas "em breve"
+    ├── dialogs/             Despertar, registrar atividade, nova disciplina, mensagem do Sistema
+    └── pages/               painel, personagem, disciplinas, histórico, reavaliação,
+                             backup, configurações e páginas "em breve" (missões, habilidades)
 ```
 
 ## Fluxo de inicialização
@@ -53,12 +65,17 @@ src/hunter_system/
 2. Configura logs e o tratador de exceções não tratadas.
 3. Obtém a **trava de instância única** (`system.lock`). Se outra instância estiver aberta, avisa e sai.
 4. Carrega `settings.json` (arquivo corrompido é preservado e os padrões são usados).
-5. Cria `DatabaseGateway` → `SystemService` → `MainWindow`.
+5. Cria `DatabaseGateway` → `SystemService` + `ProgressionService` → `MainWindow`.
 6. `SystemService.startup()` roda na thread do banco:
    `quick_check` → migrações (com backup antes, se o banco já existia) → evento de auditoria → backup automático diário + retenção.
-7. A janela recebe o resultado pela `async_bridge` e atualiza painel e lista de backups.
+7. A janela recebe o resultado pela `async_bridge` e atualiza as páginas.
+8. Se ainda não houve Despertar, a janela oferece o assistente.
 
-## Banco de dados (versão 1)
+## Banco de dados (versão 2)
+
+Todas as tabelas são `STRICT`; `foreign_keys=ON`.
+
+**Migração 0001 — fundação**
 
 | Tabela | Finalidade |
 |---|---|
@@ -66,9 +83,23 @@ src/hunter_system/
 | `app_meta` | `installation_id` (UUID) e data de criação |
 | `audit_log` | Eventos append-only: `uuid`, `occurred_at`, `event_type`, `origin`, `payload` (JSON), `prev_hash`, `hash` |
 
-Triggers `audit_log_no_update` e `audit_log_no_delete` impedem alteração e remoção. Todas as tabelas são `STRICT`.
+**Migração 0002 — progressão**
 
-Eventos registrados hoje: `database.created`, `database.migrated`, `backup.created`, `backup.restored`.
+| Tabela | Finalidade |
+|---|---|
+| `area`, `discipline` | Catálogo (9 áreas, 81 disciplinas) + disciplinas personalizadas (`is_custom`) |
+| `character` | Linha única (id=1): nome e datas |
+| `awakening_session`, `awakening_interest`, `self_assessment`, `character_goal` | Respostas de cada Despertar (autoavaliação 0–4 é só linha de base) |
+| `reward_rule` | Regras versionadas de XP/atributos (atividades e bônus) |
+| `level_curve` | Curvas versionadas (geral e disciplina) |
+| `progression_setting` | Chave/valor (ex.: `daily_manual_xp_cap`) |
+| `activity` | Atividades registradas; só podem ser **estornadas** uma vez, nunca apagadas |
+| `xp_ledger`, `attribute_ledger` | Lançamentos append-only com `op_id UNIQUE` |
+| `rank_history` | Ranks obtidos (append-only) |
+
+Triggers impedem UPDATE/DELETE em `audit_log`, ledgers e `rank_history`; em `activity` só a marcação de estorno é aceita.
+
+Eventos de auditoria: `database.created`, `database.migrated`, `backup.created`, `backup.restored`, `awakening.completed`, `rank.achieved`, `activity.registered`, `level.increased`, `activity.reversed`, `catalog.discipline_added`, `progression.daily_cap_changed`.
 
 ## Configurações (`settings\settings.json`)
 
@@ -82,9 +113,9 @@ Eventos registrados hoje: `database.created`, `database.migrated`, `backup.creat
 ## Testes
 
 ```
-tests/unit/          caminhos, configurações
-tests/integration/   banco, transações, migrações, auditoria, backup, gateway, serviço
-tests/ui/            janela principal com pytest-qt
+tests/unit/          caminhos, configurações, curvas, atributos, ranks
+tests/integration/   banco, transações, migrações, auditoria, backup, gateway, serviços (sistema e progressão)
+tests/ui/            janela principal, diálogos e páginas de progressão (pytest-qt)
 ```
 
 Uma fixture automática aponta `HUNTER_SYSTEM_HOME` para uma pasta temporária em **todos** os testes.

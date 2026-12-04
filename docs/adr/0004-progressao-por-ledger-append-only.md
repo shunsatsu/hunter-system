@@ -37,3 +37,10 @@ Atende integridade, auditoria, transparência e configurabilidade com um único 
 
 ## Revisão futura
 Valores de XP, curva e critérios de rank são configuração, não arquitetura; mudar o *modelo* (abandonar o ledger) exige novo ADR.
+
+## Nota de implementação (Fase 2, 2026-12-04)
+Decisões P1–P8 aprovadas e implementadas na migração 0002; detalhes em [docs/progression.md](../progression.md). Diferenças em relação ao texto acima:
+- Ainda **não existem** `character_snapshot` nem `discipline_progress`: com o volume atual, nível e atributos são recalculados direto dos ledgers. O cache entra só se o desempenho exigir.
+- Teto diário de XP manual (P2): a atividade acima do teto rende **parcialmente** o XP que cabe; com 0 XP, não rende atributos.
+- Curva de disciplina: base 50 (`50 × n^1.5`).
+- Rank E é o único obtido nesta fase; os demais critérios aparecem com a fase em que ficam disponíveis.

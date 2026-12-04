@@ -1,47 +1,26 @@
-from collections.abc import Iterator
-from pathlib import Path
-
 import pytest
 
 from hunter_system.bootstrap.paths import AppPaths
-from hunter_system.bootstrap.settings import SettingsStore, load_settings
-from hunter_system.persistence.gateway import DatabaseGateway
-from hunter_system.services.system_service import SystemService
+from hunter_system.bootstrap.settings import load_settings
+from hunter_system.persistence.migrations.runner import latest_version
 from hunter_system.ui.main_window import MainWindow
 
 pytestmark = pytest.mark.ui
 
 
-@pytest.fixture
-def window(qtbot, app_paths: AppPaths, monkeypatch: pytest.MonkeyPatch) -> Iterator[MainWindow]:
-    store = SettingsStore(app_paths.settings_file)
-    store.load()
-    gw = DatabaseGateway(app_paths.db)
-    win = MainWindow(SystemService(app_paths, gw, lambda: store.current), store, app_paths)
-    # Nenhum diálogo modal pode abrir durante os testes.
-    monkeypatch.setattr(win, "_show_info", lambda text: None)
-    monkeypatch.setattr(win, "_show_error", lambda text: pytest.fail(f"erro exibido: {text}"))
-    qtbot.addWidget(win)
-    win.show()
-    with qtbot.waitSignal(win.startup_finished, timeout=10_000) as blocker:
-        win.start()
-    assert blocker.args == [True]
-    yield win
-    gw.shutdown()
-
-
 def test_navigation_has_all_sections(window: MainWindow) -> None:
     assert window.page_keys == [
-        "dashboard", "character", "missions", "skills", "disciplines", "history", "backup", "settings",
+        "dashboard", "character", "missions", "skills", "disciplines", "history", "reevaluation", "backup", "settings",
     ]
-    window.nav.setCurrentRow(6)
+    window.show_page("backup")
     assert window.stack.currentWidget() is window.backup_page
 
 
 def test_dashboard_shows_status(window: MainWindow, qtbot) -> None:
     qtbot.waitUntil(lambda: window.dashboard.values["integrity"].text() == "OK", timeout=5000)
-    assert "v1" in window.dashboard.values["schema"].text()
-    assert window.dashboard.events.count() >= 2
+    assert f"v{latest_version()}" in window.dashboard.values["schema"].text()
+    # status e eventos chegam em callbacks independentes: espera os dois.
+    qtbot.waitUntil(lambda: window.dashboard.events.count() >= 2, timeout=5000)
 
 
 def test_create_backup_adds_row(window: MainWindow, qtbot) -> None:

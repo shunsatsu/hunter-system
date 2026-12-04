@@ -13,11 +13,13 @@ from PySide6.QtWidgets import (
 
 from hunter_system.bootstrap.settings import RETENTION_MAX, RETENTION_MIN, Settings
 from hunter_system.i18n import t
+from hunter_system.services.progression_service import DAILY_CAP_MAX
 from hunter_system.ui.pages.common import page_header
 
 
 class SettingsPage(QWidget):
     save_requested = Signal(object)  # Settings
+    daily_cap_save_requested = Signal(int)
 
     def __init__(self, settings: Settings) -> None:
         super().__init__()
@@ -52,10 +54,36 @@ class SettingsPage(QWidget):
         buttons.addStretch(1)
         layout.addSpacing(8)
         layout.addLayout(buttons)
+
+        # Progressão: guardada no banco e auditada (não no settings.json).
+        layout.addSpacing(12)
+        layout.addWidget(QLabel(t("settings.section.progression"), objectName="sectionTitle"))
+        cap_row = QHBoxLayout()
+        cap_row.addWidget(QLabel(t("settings.daily_cap")))
+        self.daily_cap = QSpinBox()
+        self.daily_cap.setRange(0, DAILY_CAP_MAX)
+        self.daily_cap.setSingleStep(50)
+        self.daily_cap.setSpecialValueText(t("settings.daily_cap_none"))
+        self.daily_cap.setEnabled(False)
+        cap_row.addWidget(self.daily_cap)
+        self.cap_btn = QPushButton(t("settings.daily_cap_save"))
+        self.cap_btn.setEnabled(False)
+        cap_row.addWidget(self.cap_btn)
+        cap_row.addStretch(1)
+        layout.addLayout(cap_row)
+        cap_hint = QLabel(t("settings.daily_cap_hint"), objectName="muted")
+        cap_hint.setWordWrap(True)
+        layout.addWidget(cap_hint)
         layout.addStretch(1)
 
         self.save_btn.clicked.connect(lambda: self.save_requested.emit(self.current()))
+        self.cap_btn.clicked.connect(lambda: self.daily_cap_save_requested.emit(self.daily_cap.value()))
         self.set_settings(settings)
+
+    def set_daily_cap(self, value: int) -> None:
+        self.daily_cap.setValue(value)
+        self.daily_cap.setEnabled(True)
+        self.cap_btn.setEnabled(True)
 
     def set_settings(self, s: Settings) -> None:
         self.animations.setChecked(s.animations_enabled)

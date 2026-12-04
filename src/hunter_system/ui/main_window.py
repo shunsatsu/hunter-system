@@ -1,8 +1,8 @@
 """Janela principal: navegação lateral + páginas.
 
-A janela só conversa com o SystemService (que devolve Futures) e exibe resultados.
-Diálogos ficam em métodos próprios (_confirm, _pick_backup_file, _show_*) para que os
-testes possam substituí-los.
+A janela só conversa com os serviços (que devolvem Futures) e exibe resultados.
+Diálogos ficam em métodos próprios (_confirm, _ask_*, _show_*) para que os testes
+possam substituí-los sem abrir janelas modais.
 """
 
 from __future__ import annotations
@@ -14,11 +14,14 @@ from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QFileDialog,
     QFrame,
     QGraphicsDropShadowEffect,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
+    QLineEdit,
     QListWidget,
     QMainWindow,
     QMessageBox,
@@ -30,15 +33,36 @@ from PySide6.QtWidgets import (
 from hunter_system.bootstrap.logging_setup import LOG_FILE_NAME
 from hunter_system.bootstrap.paths import AppPaths
 from hunter_system.bootstrap.settings import Settings, SettingsStore
+from hunter_system.domain.attributes import BY_CODE as ATTRIBUTE_DEFS
 from hunter_system.errors import DatabaseCorruptError, HunterError
 from hunter_system.i18n import t
 from hunter_system.persistence.backup import BackupInfo, RestoreReport
+from hunter_system.persistence.progression_repo import Area, Discipline, RewardRule
+from hunter_system.services.progression_service import (
+    HISTORY_LIMIT,
+    ActivityInput,
+    ActivityResult,
+    AwakeningInput,
+    AwakeningResult,
+    Catalog,
+    CharacterOverview,
+    ProgressionService,
+    ReversalResult,
+)
 from hunter_system.services.system_service import StartupReport, SystemService
 from hunter_system.ui.async_bridge import call_async
+from hunter_system.ui.dialogs.activity_dialog import ActivityDialog
+from hunter_system.ui.dialogs.awakening_dialog import AwakeningDialog
+from hunter_system.ui.dialogs.discipline_dialog import DisciplineDialog
+from hunter_system.ui.dialogs.system_message import SystemMessageDialog
 from hunter_system.ui.formatting import format_datetime
 from hunter_system.ui.pages.backup_page import BackupPage
+from hunter_system.ui.pages.character_page import CharacterPage
 from hunter_system.ui.pages.common import PlaceholderPage
 from hunter_system.ui.pages.dashboard import DashboardPage
+from hunter_system.ui.pages.disciplines_page import DisciplinesPage
+from hunter_system.ui.pages.history_page import HistoryPage
+from hunter_system.ui.pages.reevaluation_page import ReevaluationPage
 from hunter_system.ui.pages.settings_page import SettingsPage
 from hunter_system.ui.theme import TOKENS, build_qss
 
@@ -50,17 +74,30 @@ class MainWindow(QMainWindow):
     refreshed = Signal()
     backup_finished = Signal(bool)
     restore_finished = Signal(bool)
+    awakening_finished = Signal(bool)
+    activity_finished = Signal(bool)
+    reversal_finished = Signal(bool)
 
-    def __init__(self, service: SystemService, store: SettingsStore, paths: AppPaths) -> None:
+    def __init__(
+        self,
+        service: SystemService,
+        progression: ProgressionService,
+        store: SettingsStore,
+        paths: AppPaths,
+    ) -> None:
         super().__init__()
         self._service = service
+        self._progression = progression
         self._store = store
         self._paths = paths
         self._ready = False
+        self._overview: CharacterOverview | None = None
+        self._awakening_offered = False
+        self.offer_awakening_on_startup = True
 
         self.setWindowTitle(t("app.title"))
-        self.resize(1100, 700)
-        self.setMinimumSize(900, 600)
+        self.resize(1180, 760)
+        self.setMinimumSize(960, 640)
 
         root = QWidget(objectName="root")
         outer = QHBoxLayout(root)
@@ -82,15 +119,20 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
 
         self.dashboard = DashboardPage()
+        self.character_page = CharacterPage()
+        self.disciplines_page = DisciplinesPage()
+        self.history_page = HistoryPage()
+        self.reevaluation_page = ReevaluationPage()
         self.backup_page = BackupPage()
         self.settings_page = SettingsPage(store.current)
         pages: list[tuple[str, QWidget]] = [
             ("dashboard", self.dashboard),
-            ("character", self._placeholder("character", 2)),
+            ("character", self.character_page),
             ("missions", self._placeholder("missions", 4)),
             ("skills", self._placeholder("skills", 3)),
-            ("disciplines", self._placeholder("disciplines", 3)),
-            ("history", self._placeholder("history", 2)),
+            ("disciplines", self.disciplines_page),
+            ("history", self.history_page),
+            ("reevaluation", self.reevaluation_page),
             ("backup", self.backup_page),
             ("settings", self.settings_page),
         ]
@@ -106,10 +148,18 @@ class MainWindow(QMainWindow):
         self.backup_page.restore_file_requested.connect(self._restore_from_file)
         self.backup_page.open_folder_requested.connect(self._open_backup_folder)
         self.settings_page.save_requested.connect(self.save_settings)
+        self.settings_page.daily_cap_save_requested.connect(self.save_daily_cap)
+        self.character_page.awaken_requested.connect(self.start_awakening)
+        self.character_page.activity_requested.connect(self.register_activity)
+        self.history_page.reverse_requested.connect(self.reverse_activity)
+        self.disciplines_page.add_requested.connect(self.add_discipline)
 
         self.statusBar().showMessage(t("app.starting"))
         self.backup_page.set_busy(True)
         self._apply_visual_settings(store.current)
+
+    def show_page(self, key: str) -> None:
+        self.nav.setCurrentRow(self.page_keys.index(key))
 
     # ------------------------------------------------------------ inicialização
     def start(self) -> None:
@@ -144,9 +194,24 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------ dados
     def refresh(self) -> None:
+        p = self._progression
+        call_async(p.overview(), self._on_overview, self._on_background_error)
+        call_async(p.history(HISTORY_LIMIT), lambda h: self.history_page.show_history(h, HISTORY_LIMIT), self._on_background_error)
+        call_async(p.disciplines_progress(), self.disciplines_page.show_progress, self._on_background_error)
+        call_async(p.rank_status(), self.reevaluation_page.show_status, self._on_background_error)
         call_async(self._service.status(), self.dashboard.show_status, self._on_background_error)
         call_async(self._service.recent_events(), self.dashboard.show_events, self._on_background_error)
+        # Último da fila: quando chega, todos os anteriores já foram entregues.
         call_async(self._service.list_backups(), self._on_backups_listed, self._on_background_error)
+
+    def _on_overview(self, overview: CharacterOverview) -> None:
+        self._overview = overview
+        self.character_page.show_overview(overview)
+        self.settings_page.set_daily_cap(overview.daily_cap)
+        if not overview.awakened and self.offer_awakening_on_startup and not self._awakening_offered:
+            self._awakening_offered = True
+            self.show_page("character")
+            self.start_awakening()
 
     def _on_backups_listed(self, listings: list) -> None:
         self.backup_page.show_backups(listings)
@@ -155,6 +220,140 @@ class MainWindow(QMainWindow):
     def _on_background_error(self, exc: BaseException) -> None:
         log.error("Operação em segundo plano falhou", exc_info=exc)
         self.statusBar().showMessage(self._describe(exc), 10000)
+
+    # --------------------------------------------------------------- Despertar
+    def start_awakening(self) -> None:
+        if not self._ready:
+            return
+        call_async(self._progression.catalog(), self._open_awakening, self._on_background_error)
+
+    def _open_awakening(self, catalog: Catalog) -> None:
+        name = self._overview.name if self._overview and self._overview.name else ""
+        data = self._ask_awakening(catalog, name)
+        if data is None:
+            return
+        name = data.name.strip()
+        call_async(
+            self._progression.complete_awakening(data),
+            lambda result: self._on_awakening_ok(result, name),
+            self._on_awakening_error,
+        )
+
+    def _on_awakening_ok(self, result: AwakeningResult, name: str) -> None:
+        lines = [t("sys.awakening_welcome", name=name) if result.first_time else t("sys.awakening_again")]
+        if result.rank_granted:
+            lines.append(t("sys.rank_granted", rank=result.rank_granted))
+        self._show_system_message(t("sys.awakening_done"), lines)
+        self.refresh()
+        self.awakening_finished.emit(True)
+
+    def _on_awakening_error(self, exc: BaseException) -> None:
+        log.error("Despertar falhou", exc_info=exc)
+        self._show_error(self._describe(exc))
+        self.awakening_finished.emit(False)
+
+    # -------------------------------------------------------------- atividades
+    def register_activity(self) -> None:
+        if not self._ready:
+            return
+        if self._overview is None or not self._overview.awakened:
+            self.start_awakening()
+            return
+        overview = self._overview
+
+        def with_rules(rules: list[RewardRule]) -> None:
+            call_async(
+                self._progression.catalog(),
+                lambda catalog: self._open_activity(rules, catalog, overview),
+                self._on_background_error,
+            )
+
+        call_async(self._progression.activity_rules(), with_rules, self._on_background_error)
+
+    def _open_activity(self, rules: list[RewardRule], catalog: Catalog, overview: CharacterOverview) -> None:
+        data = self._ask_activity(rules, catalog, overview)
+        if data is None:
+            return
+        call_async(self._progression.register_activity(data), self._on_activity_ok, self._on_activity_error)
+
+    def _on_activity_ok(self, r: ActivityResult) -> None:
+        if r.duplicate:
+            self._show_system_message(t("sys.activity_done"), [t("sys.duplicate")])
+        else:
+            lines = [t("sys.xp_line", xp=r.xp_awarded, rule=r.rule_name)]
+            if r.capped:
+                lines.append(
+                    t("sys.capped_partial", xp=r.xp_awarded, full=r.rule_xp) if r.xp_awarded else t("sys.capped_zero")
+                )
+            for code, pts in r.attribute_gains.items():
+                lines.append(t("sys.attribute_line", name=ATTRIBUTE_DEFS[code].name, sign="+" if pts > 0 else "−", points=abs(pts)))
+            if r.leveled_up:
+                lines.append(t("sys.level_line", before=r.level_before, after=r.level_after))
+            if r.discipline_leveled_up:
+                lines.append(
+                    t(
+                        "sys.discipline_level_line",
+                        discipline=r.discipline_name,
+                        before=r.discipline_level_before,
+                        after=r.discipline_level_after,
+                    )
+                )
+            title = t("sys.level_up") if r.leveled_up else t("sys.activity_done")
+            self._show_system_message(title, lines)
+        self.refresh()
+        self.activity_finished.emit(True)
+
+    def _on_activity_error(self, exc: BaseException) -> None:
+        log.error("Registro de atividade falhou", exc_info=exc)
+        self._show_error(self._describe(exc))
+        self.activity_finished.emit(False)
+
+    def reverse_activity(self, activity_uuid: str, title: str) -> None:
+        reason = self._ask_reversal_reason(title)
+        if reason is None:
+            return
+
+        def ok(result: ReversalResult) -> None:
+            if result.already_reversed:
+                self._show_system_message(t("sys.reversal_done"), [t("sys.reversal_already")])
+            else:
+                lines = [t("sys.reversal_xp", xp=result.xp_removed)]
+                for code, pts in result.attribute_changes.items():
+                    lines.append(t("sys.attribute_line", name=ATTRIBUTE_DEFS[code].name, sign="+" if pts > 0 else "−", points=abs(pts)))
+                self._show_system_message(t("sys.reversal_done"), lines)
+            self.refresh()
+            self.reversal_finished.emit(True)
+
+        def fail(exc: BaseException) -> None:
+            log.error("Estorno falhou", exc_info=exc)
+            self._show_error(self._describe(exc))
+            self.reversal_finished.emit(False)
+
+        call_async(self._progression.reverse_activity(activity_uuid, reason), ok, fail)
+
+    # ------------------------------------------------------------- disciplinas
+    def add_discipline(self) -> None:
+        def open_dialog(catalog: Catalog) -> None:
+            value = self._ask_new_discipline(list(catalog.areas))
+            if value is None:
+                return
+            area_id, name = value
+
+            def ok(d: Discipline) -> None:
+                self.statusBar().showMessage(t("disciplines.added", name=d.name), 6000)
+                self.refresh()
+
+            call_async(self._progression.add_discipline(area_id, name), ok, lambda e: self._show_error(self._describe(e)))
+
+        call_async(self._progression.catalog(), open_dialog, self._on_background_error)
+
+    def save_daily_cap(self, value: int) -> None:
+        def ok(saved: int) -> None:
+            label = t("settings.daily_cap_none") if saved == 0 else f"{saved} XP"
+            self.statusBar().showMessage(t("settings.daily_cap_saved", value=label), 6000)
+            self.refresh()
+
+        call_async(self._progression.set_daily_cap(value), ok, lambda e: self._show_error(self._describe(e)))
 
     # ----------------------------------------------------------------- backup
     def create_backup(self) -> None:
@@ -191,9 +390,7 @@ class MainWindow(QMainWindow):
         path = self._pick_backup_file()
         if path is None:
             return
-        text = t(
-            "backup.confirm_text", date=path.name, schema="?", attachments="?", reason="—"
-        )
+        text = t("backup.confirm_text", date=path.name, schema="?", attachments="?", reason="—")
         if self._confirm(t("backup.confirm_title"), text):
             self._run_restore(path, then_startup=False)
 
@@ -256,6 +453,29 @@ class MainWindow(QMainWindow):
         if isinstance(exc, HunterError):
             return str(exc)
         return t("error.unexpected", log=str(self._paths.logs / LOG_FILE_NAME))
+
+    def _ask_awakening(self, catalog: Catalog, initial_name: str) -> AwakeningInput | None:
+        dialog = AwakeningDialog(catalog, initial_name, self)
+        return dialog.result_input() if dialog.exec() == QDialog.DialogCode.Accepted else None
+
+    def _ask_activity(
+        self, rules: list[RewardRule], catalog: Catalog, overview: CharacterOverview
+    ) -> ActivityInput | None:
+        dialog = ActivityDialog(rules, catalog, overview, self)
+        return dialog.result_input() if dialog.exec() == QDialog.DialogCode.Accepted else None
+
+    def _ask_reversal_reason(self, title: str) -> str | None:
+        text, ok = QInputDialog.getText(
+            self, t("history.reverse_title"), t("history.reverse_prompt", title=title), QLineEdit.EchoMode.Normal
+        )
+        return text if ok and text.strip() else None
+
+    def _ask_new_discipline(self, areas: list[Area]) -> tuple[int, str] | None:
+        dialog = DisciplineDialog(areas, self)
+        return dialog.result_value() if dialog.exec() == QDialog.DialogCode.Accepted else None
+
+    def _show_system_message(self, title: str, lines: list[str]) -> None:
+        SystemMessageDialog(title, lines, self).exec()
 
     def _confirm(self, title: str, text: str) -> bool:
         answer = QMessageBox.question(

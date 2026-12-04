@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from hunter_system.bootstrap.settings import Settings
 
@@ -23,11 +24,13 @@ class Tokens:
 
 
 TOKENS = Tokens()
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 
 def build_qss(settings: Settings, tk: Tokens = TOKENS) -> str:
     surface = tk.surface_solid if settings.reduce_effects else tk.surface
     panel_border = tk.border if settings.reduce_effects else tk.accent
+    assets = ASSETS_DIR.as_posix()
     return f"""
 * {{ font-family: {tk.font}; font-size: 14px; color: {tk.text}; }}
 QMainWindow, QWidget#root {{ background: {tk.bg}; }}
@@ -59,7 +62,29 @@ QHeaderView::section {{ background: {tk.bg}; color: {tk.text_muted}; border: non
 QCheckBox::indicator, QSpinBox {{ border: 1px solid {tk.border}; border-radius: 3px; background: {tk.surface_solid}; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; }}
 QCheckBox::indicator:checked {{ background: {tk.accent}; }}
-QSpinBox {{ padding: 4px 8px; min-width: 70px; }}
+QSpinBox {{ padding: 4px 18px 4px 8px; min-width: 70px; }}
+QSpinBox::up-button, QSpinBox::down-button {{ subcontrol-origin: padding; width: 18px; border: none; border-left: 1px solid {tk.border}; background: transparent; }}
+QSpinBox::up-button {{ subcontrol-position: top right; }}
+QSpinBox::down-button {{ subcontrol-position: bottom right; }}
+QSpinBox::up-button:hover, QSpinBox::down-button:hover {{ background: {tk.border}; }}
+QSpinBox::up-arrow {{ image: url({assets}/arrow_up.svg); width: 9px; height: 6px; }}
+QSpinBox::down-arrow {{ image: url({assets}/arrow_down.svg); width: 9px; height: 6px; }}
+QLabel#systemTitle {{ color: {tk.accent}; font-size: 18px; font-weight: 600; letter-spacing: 2px; }}
+QLabel#systemLine {{ color: {tk.accent_2}; }}
+QLabel#error {{ color: {tk.danger}; }}
+QLabel#rankBadge {{ color: {tk.bg}; background: {tk.accent}; border-radius: 4px; padding: 3px 10px; font-weight: 700; letter-spacing: 1px; }}
+QLabel#levelLabel {{ font-size: 18px; font-weight: 600; }}
+QLabel#attrValue {{ color: {tk.accent}; font-size: 16px; font-weight: 600; }}
+QProgressBar {{ background: {tk.bg}; border: 1px solid {tk.border}; border-radius: 4px; text-align: center; min-height: 18px; }}
+QProgressBar::chunk {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {tk.accent}, stop:1 {tk.accent_2}); border-radius: 3px; }}
+QLineEdit, QPlainTextEdit, QComboBox, QDateEdit {{
+    background: {tk.surface_solid}; border: 1px solid {tk.border}; border-radius: 4px; padding: 5px 8px;
+}}
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QDateEdit:focus, QSpinBox:focus {{ border-color: {tk.accent}; }}
+QComboBox QAbstractItemView {{ background: {tk.surface_solid}; selection-background-color: rgba(34, 211, 238, 0.25); }}
+QScrollArea {{ border: none; background: transparent; }}
+QWidget#qt_scrollarea_viewport, QWidget#qt_scrollarea_viewport > QWidget {{ background: transparent; }}
+QDialog {{ background: {tk.bg}; }}
 QStatusBar {{ background: {tk.surface_solid}; color: {tk.text_muted}; border-top: 1px solid {tk.border}; }}
 QMessageBox {{ background: {tk.surface_solid}; }}
 """
