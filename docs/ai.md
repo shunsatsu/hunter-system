@@ -100,15 +100,17 @@ um modelo lento não trava o app. Ao fechar, a fila da IA é cancelada.
 
 ## Como configurar o LM Studio
 
-1. No LM Studio, baixe `qwen/qwen3-4b-2507` e ligue o servidor local (aba *Developer* → *Start Server*, porta 1234).
-2. No SYSTEM: Agente de IA → **Configurar…** → Provedor **LM Studio (local)** → Salvar.
+1. No LM Studio, baixe `qwen/qwen3-4b-2507` e ligue o servidor local (aba *Developer* → *Start Server*). A porta padrão é 1234, mas confira a que o LM Studio mostra (ex.: 1235).
+2. No SYSTEM: Agente de IA → **Configurar…** → Provedor **LM Studio (local)** → ajuste o endereço para a porta do passo 1 (ex.: `http://localhost:1235/v1`) e o modelo → Salvar.
 3. **Testar conexão** deve listar os modelos. Depois escolha uma tarefa e **Enviar à IA**.
 
 ## O que foi e o que não foi verificado
 
 - ✅ Protocolo, validações, limites, consentimento, bloqueio de redirecionamento, tempo limite, registros e interface: testes automatizados contra um **servidor falso** compatível com OpenAI em `127.0.0.1` (`tests/fake_ai.py`, `tests/integration/test_ai_service.py`, `tests/ui/test_ai_ui.py`).
 - ✅ Gerenciador de Credenciais: gravar/ler/apagar verificado uma vez num alvo de teste real (depois removido). Os testes automáticos usam um armazenamento em memória e nunca tocam no Windows.
-- ⚠️ **Não verificado:** conversa com um LM Studio ou Ollama reais — nenhum dos dois estava em execução durante o desenvolvimento. A qualidade das respostas do `qwen3-4b` e o efeito real do `ttl` dependem do servidor. Faça o teste do passo 3 acima na primeira vez.
+- ✅ **LM Studio real (2026-12-04, LM Studio 1.2.4):** as 6 tarefas, pelo `AIService` com pasta de dados temporária, com `qwen/qwen3-4b-2507` (5 de 6 numa primeira rodada; a entrevista recebeu HTTP 400 enquanto o LM Studio se atualizava sozinho) e com `llama-3.2-3b-instruct` (6 de 6, de 3 a 5 s por tarefa depois de carregado). Em todas: respostas viraram sugestões pendentes e o ledger de XP ficou vazio.
+- Qualidade observada: o Qwen3 4B acertou o conteúdo; o Llama 3.2 3B errou o gabarito de uma pergunta do questionário e cortou o "resultado esperado" do exercício. Por isso tudo passa pela sua revisão — prefira o Qwen3 4B quando a memória permitir.
+- ⚠️ **Não verificado:** Ollama real e o efeito do `ttl` (descarregar após ocioso) — depende do servidor.
 
 ## Limitações conhecidas
 
