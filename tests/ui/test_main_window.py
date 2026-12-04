@@ -10,8 +10,8 @@ pytestmark = pytest.mark.ui
 
 def test_navigation_has_all_sections(window: MainWindow) -> None:
     assert window.page_keys == [
-        "dashboard", "character", "missions", "skills", "tracks", "reviews", "disciplines", "history",
-        "reevaluation", "backup", "settings",
+        "dashboard", "character", "missions", "dungeons", "events", "skills", "tracks", "reviews",
+        "projects", "courses", "collection", "disciplines", "history", "reevaluation", "backup", "settings",
     ]
     window.show_page("backup")
     assert window.stack.currentWidget() is window.backup_page

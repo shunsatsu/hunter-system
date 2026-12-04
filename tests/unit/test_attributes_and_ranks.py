@@ -41,9 +41,11 @@ def test_rank_d_criteria_are_available_in_phase_3() -> None:
     assert met.all_met
 
 
-def test_rank_c_still_needs_phase_4() -> None:
+def test_rank_c_needs_a_dungeon_in_phase_4() -> None:
     ev = ranks.evaluate("C", ranks.RankFacts(disciplines_level5=9, skills_mastered_ev3=9, dungeons_completed=0))
-    assert ev.blocked_by_future_phase and not ev.all_met
+    assert not ev.blocked_by_future_phase and not ev.all_met
+    ev = ranks.evaluate("C", ranks.RankFacts(disciplines_level5=9, skills_mastered_ev3=9, dungeons_completed=1))
+    assert ev.all_met
 
 
 def test_rank_c_discipline_criterion_is_available_now() -> None:

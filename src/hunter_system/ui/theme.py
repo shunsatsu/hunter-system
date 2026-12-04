@@ -87,6 +87,11 @@ QLineEdit, QPlainTextEdit, QComboBox, QDateEdit {{
 QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QDateEdit:focus, QSpinBox:focus {{ border-color: {tk.accent}; }}
 QComboBox QAbstractItemView {{ background: {tk.surface_solid}; selection-background-color: rgba(34, 211, 238, 0.25); }}
 QScrollArea {{ border: none; background: transparent; }}
+QTextBrowser {{ background: {tk.surface_solid}; border: 1px solid {tk.border}; border-radius: 6px; padding: 4px 6px; }}
+QTabWidget::pane {{ border: 1px solid {tk.border}; border-radius: 6px; background: {tk.bg}; top: -1px; }}
+QTabWidget > QWidget > QWidget {{ background: {tk.bg}; }}
+QTabBar::tab {{ background: {tk.surface_solid}; color: {tk.text_muted}; border: 1px solid {tk.border}; padding: 6px 14px; margin-right: 2px; border-top-left-radius: 4px; border-top-right-radius: 4px; }}
+QTabBar::tab:selected {{ color: {tk.accent}; border-bottom-color: {tk.bg}; background: {tk.bg}; }}
 QWidget#qt_scrollarea_viewport, QWidget#qt_scrollarea_viewport > QWidget {{ background: transparent; }}
 QDialog {{ background: {tk.bg}; }}
 QStatusBar {{ background: {tk.surface_solid}; color: {tk.text_muted}; border-top: 1px solid {tk.border}; }}

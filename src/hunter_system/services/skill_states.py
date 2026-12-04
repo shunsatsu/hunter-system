@@ -81,6 +81,9 @@ def rank_facts(conn: sqlite3.Connection) -> ranks.RankFacts:
     unlocked = [sid for sid, st in states.items() if st >= SkillState.UNLOCKED]
     mastered = [sid for sid, st in states.items() if st == SkillState.MASTERED]
     labs = sum(1 for ev in lrepo.list_evidence(conn) if ev.active and ev.kind in ("lab", "project"))
+    from hunter_system.persistence import practice_repo  # Fase 4: Dungeons e Boss Challenges
+
+    by_kind, _ = practice_repo.completed_counts(conn)
     return ranks.RankFacts(
         awakened=repo.get_character(conn) is not None,
         skills_unlocked_ev2=len(unlocked),
@@ -88,4 +91,6 @@ def rank_facts(conn: sqlite3.Connection) -> ranks.RankFacts:
         disciplines_level5=level5,
         skills_mastered_ev3=len(mastered),
         mastered_skill_areas=len({skills[sid].area_id for sid in mastered}),
+        dungeons_completed=by_kind["dungeon"],
+        boss_challenges=by_kind["boss"],
     )

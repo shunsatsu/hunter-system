@@ -50,12 +50,22 @@ from hunter_system.services.learning_service import (
     SkillInput,
     TrackInput,
 )
+from hunter_system.services.practice_service import (
+    CompletionInput,
+    CourseInput,
+    CourseView,
+    MissionDetail,
+    MissionInput,
+    ProjectInput,
+    ProjectView,
+)
 from hunter_system.services.progression_service import ActivityInput, AwakeningInput, Catalog, CharacterOverview
 from hunter_system.services.reevaluation_service import ExamPlan, ExamSubmission
 from hunter_system.services.system_service import StartupReport
 from hunter_system.ui.async_bridge import call_async
 from hunter_system.ui.controllers.backup import BackupController
 from hunter_system.ui.controllers.learning import LearningController
+from hunter_system.ui.controllers.practice import PracticeController
 from hunter_system.ui.controllers.progression import ProgressionController
 from hunter_system.ui.controllers.reevaluation import ReevaluationController
 from hunter_system.ui.dialogs.activity_dialog import ActivityDialog
@@ -71,14 +81,23 @@ from hunter_system.ui.dialogs.learning_dialogs import (
     SkillDialog,
     TrackDialog,
 )
+from hunter_system.ui.dialogs.practice_dialogs import (
+    CompletionDialog,
+    CourseDialog,
+    DeliveryDialog,
+    MissionDialog,
+    ProjectDialog,
+)
 from hunter_system.ui.dialogs.quiz_dialog import FeedbackDialog, QuizDialog
 from hunter_system.ui.dialogs.system_message import SystemMessageDialog
 from hunter_system.ui.pages.backup_page import BackupPage
 from hunter_system.ui.pages.character_page import CharacterPage
-from hunter_system.ui.pages.common import PlaceholderPage
+from hunter_system.ui.pages.collection_page import CollectionPage, EventsPage
 from hunter_system.ui.pages.dashboard import DashboardPage
 from hunter_system.ui.pages.disciplines_page import DisciplinesPage
 from hunter_system.ui.pages.history_page import HistoryPage
+from hunter_system.ui.pages.missions_page import MissionsPage
+from hunter_system.ui.pages.projects_page import CoursesPage, ProjectsPage
 from hunter_system.ui.pages.reevaluation_page import ReevaluationPage
 from hunter_system.ui.pages.reviews_page import ReviewsPage
 from hunter_system.ui.pages.settings_page import SettingsPage
@@ -104,6 +123,7 @@ class MainWindow(QMainWindow):
     skill_added = Signal(bool)
     exam_finished = Signal(bool)
     detail_shown = Signal(bool)
+    practice_finished = Signal(bool)
 
     def __init__(self, services: Services, store: SettingsStore, paths: AppPaths) -> None:
         super().__init__()
@@ -147,13 +167,24 @@ class MainWindow(QMainWindow):
         self.reevaluation_page = ReevaluationPage()
         self.backup_page = BackupPage()
         self.settings_page = SettingsPage(store.current)
+        self.missions_page = MissionsPage("missions")
+        self.dungeons_page = MissionsPage("dungeons")
+        self.projects_page = ProjectsPage()
+        self.courses_page = CoursesPage()
+        self.collection_page = CollectionPage()
+        self.events_page = EventsPage()
         pages: list[tuple[str, QWidget]] = [
             ("dashboard", self.dashboard),
             ("character", self.character_page),
-            ("missions", self._placeholder("missions", 4)),
+            ("missions", self.missions_page),
+            ("dungeons", self.dungeons_page),
+            ("events", self.events_page),
             ("skills", self.skills_page),
             ("tracks", self.tracks_page),
             ("reviews", self.reviews_page),
+            ("projects", self.projects_page),
+            ("courses", self.courses_page),
+            ("collection", self.collection_page),
             ("disciplines", self.disciplines_page),
             ("history", self.history_page),
             ("reevaluation", self.reevaluation_page),
@@ -171,6 +202,7 @@ class MainWindow(QMainWindow):
         self.backup = BackupController(self)
         self.learning = LearningController(self)
         self.reevaluation = ReevaluationController(self)
+        self.practice = PracticeController(self)
 
         self.backup_page.create_requested.connect(self.create_backup)
         self.backup_page.restore_requested.connect(self.backup.restore_selected)
@@ -259,6 +291,7 @@ class MainWindow(QMainWindow):
         self.progression.refresh()
         self.learning.refresh()
         self.reevaluation.refresh()
+        self.practice.refresh()
         system = self.services.system
         self._call(system.status(), self.dashboard.show_status, self._on_background_error)
         self._call(system.recent_events(), self.dashboard.show_events, self._on_background_error)
@@ -359,6 +392,32 @@ class MainWindow(QMainWindow):
         dialog = ExamDialog(plan, self)
         return dialog.submission() if self._exec(dialog) else None
 
+    def _ask_completion(self, detail: MissionDetail) -> CompletionInput | None:
+        dialog = CompletionDialog(detail, self)
+        return dialog.result_input() if self._exec(dialog) else None
+
+    def _ask_mission(self, disciplines: list[Discipline]) -> MissionInput | None:
+        dialog = MissionDialog(disciplines, self)
+        return dialog.result_input() if self._exec(dialog) else None
+
+    def _ask_project(self, skills: list[SkillRow], existing: ProjectView | None) -> ProjectInput | None:
+        dialog = ProjectDialog(skills, existing, self)
+        return dialog.result_input() if self._exec(dialog) else None
+
+    def _ask_delivery(self, name: str) -> tuple[str, tuple[Path, ...]] | None:
+        dialog = DeliveryDialog(name, self)
+        return dialog.result_value() if self._exec(dialog) else None
+
+    def _ask_course(
+        self, disciplines: list[Discipline], skills: list[SkillRow], today: date, existing: CourseView | None
+    ) -> CourseInput | None:
+        dialog = CourseDialog(disciplines, skills, today, existing, self)
+        return dialog.result_input() if self._exec(dialog) else None
+
+    def _pick_files(self) -> list[Path]:
+        names, _ = QFileDialog.getOpenFileNames(self, t("files.pick"))
+        return [Path(n) for n in names]
+
     def _show_feedback(self, title: str, summary: list[str], feedback: tuple[AnswerFeedback, ...]) -> None:
         FeedbackDialog(title, summary, feedback, self).exec()
 
@@ -392,7 +451,3 @@ class MainWindow(QMainWindow):
     def _show_info(self, text: str) -> None:
         QMessageBox.information(self, t("app.title"), text)
 
-    def _placeholder(self, key: str, phase: int) -> PlaceholderPage:
-        return PlaceholderPage(
-            t(f"nav.{key}"), t("placeholder.text", phase=phase, description=t(f"placeholder.{key}"))
-        )

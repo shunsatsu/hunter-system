@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QLabel, QTableWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QLabel, QTableWidget, QVBoxLayout
 
 
 def make_table(headers: list[str]) -> QTableWidget:
@@ -37,14 +37,3 @@ def set_state(label: QLabel, state: str) -> None:
     label.style().unpolish(label)
     label.style().polish(label)
 
-
-class PlaceholderPage(QWidget):
-    def __init__(self, title: str, text: str) -> None:
-        super().__init__()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 28, 32, 28)
-        page_header(layout, title)
-        body = QLabel(text, objectName="muted")
-        body.setWordWrap(True)
-        layout.addWidget(body)
-        layout.addStretch(1)

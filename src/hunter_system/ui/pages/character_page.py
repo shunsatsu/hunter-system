@@ -53,6 +53,9 @@ class CharacterPage(QWidget):
         header.addWidget(self.name)
         header.addSpacing(12)
         header.addWidget(self.rank)
+        header.addSpacing(12)
+        self.profile = QLabel(objectName="systemLine")
+        header.addWidget(self.profile)
         header.addStretch(1)
         self.activity_btn = QPushButton(t("character.register_activity"), objectName="primary")
         self.redo_btn = QPushButton(t("character.redo_awakening"))
@@ -138,6 +141,16 @@ class CharacterPage(QWidget):
         self.goals.setText(
             "\n".join(f"{t('character.goal.' + h)}: {text}" for h, text in ov.goals) or "—"
         )
+
+    def show_profile(self, profile) -> None:  # noqa: ANN001 — Profile (Fase 4)
+        parts = []
+        if profile.title:
+            parts.append(t("character.title_equipped", title=profile.title))
+        if profile.badge:
+            parts.append(t("character.badge_equipped", badge=profile.badge))
+        self.profile.setText("  ·  ".join(parts))
+        color = profile.frame_color or ""
+        self.name.setStyleSheet(f"border-bottom: 2px solid {color}; padding-bottom: 2px;" if color else "")
 
     def attribute_value(self, code: str) -> str:
         return self.attr_labels[code][1].text()

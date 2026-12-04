@@ -428,7 +428,7 @@ def test_migration_0003_upgrades_existing_v2_database(tmp_path) -> None:
         )
         disciplines = conn.execute("SELECT COUNT(*) FROM discipline").fetchone()[0]
         backups: list[tuple[int, int]] = []
-        report = migrate(conn, backup_fn=lambda current, target: backups.append((current, target)))
+        report = migrate(conn, migrations=MIGRATIONS[:3], backup_fn=lambda current, target: backups.append((current, target)))
         assert report.applied == (3,)
         assert backups == [(2, 3)]
         assert conn.execute("PRAGMA user_version").fetchone()[0] == 3

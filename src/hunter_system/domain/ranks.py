@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 RANKS: tuple[str, ...] = ("E", "D", "C", "B", "A", "S")
-IMPLEMENTED_PHASE = 3
+IMPLEMENTED_PHASE = 4
 
 
 @dataclass(frozen=True)
