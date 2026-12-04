@@ -1,0 +1,28 @@
+# Ambiente virtual Python (recriável a partir do pyproject/requirements)
+.venv/
+
+# Caches do Python e das ferramentas de teste
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Saídas do PyInstaller
+build/
+dist/
+
+# Dados do usuário NUNCA entram no Git (ficam em %LOCALAPPDATA%\HunterSystem)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Relatórios gerados pelo protótipo
+spikes/**/reports/
+
+# Editores / sistema
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
