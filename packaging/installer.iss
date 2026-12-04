@@ -72,6 +72,14 @@ begin
   end;
 end;
 
+{ Vale também para instalação silenciosa (/DIR=...), que não passa pela página de pasta. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if Inside(ExpandConstant('{app}'), DataDir()) or Inside(DataDir(), ExpandConstant('{app}')) then
+    Result := 'Recusado: o programa não pode ficar dentro da pasta de dados (' + DataDir() + ').';
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then

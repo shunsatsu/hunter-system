@@ -45,10 +45,10 @@ O banco é atualizado pelo **próprio app** ao abrir a versão nova (migrações
 alterá-lo.
 
 **Inno Setup** (`packaging/installer.iss`): mesmas regras — por usuário (`PrivilegesRequired=lowest`),
-mesma pasta padrão, bloqueia pasta dentro da pasta de dados, fecha o app antes de atualizar,
+mesma pasta padrão, bloqueia pasta dentro da pasta de dados (na tela de pasta e também em
+instalação silenciosa, via `PrepareToInstall`), fecha o app antes de atualizar,
 **não tem** `[UninstallDelete]` (a desinstalação remove só os arquivos que instalou) e avisa
-onde os dados continuam. Não foi compilado aqui: o Inno Setup não está instalado nesta máquina
-(instalar programas exige sua autorização).
+onde os dados continuam. Saída: `dist\release\SYSTEM-<versão>-setup.exe`.
 
 ## Desinstalar (decisão D5)
 
@@ -70,7 +70,7 @@ para o Windows PowerShell 5.1 ler os acentos corretamente.
 - ✅ Instalar, atualizar por cima (sem sobras `.new/.old`, arquivos antigos removidos) e desinstalar mantendo um banco "do usuário" intacto; recusas (pasta de dados, pasta estranha, origem sem `SYSTEM.exe`, desinstalar pasta sem marcador) — `tests/packaging/test_distribution.py`.
 - ✅ `SYSTEM.exe` real abriu a janela ("SYSTEM — Hunter Development Platform", respondendo), criou e migrou o banco e fez o backup automático, com `HUNTER_SYSTEM_HOME` temporário.
 - ⚠️ **Não verificado:** máquina limpa. O Windows Sandbox não está habilitado nesta máquina, então o pacote só rodou num Windows que já tem Python. O PyInstaller embute o Python e as DLLs do Qt, e o executável não depende do `PATH`, mas a confirmação real é rodar o zip num Windows 11 sem Python (Sandbox ou outro PC).
-- ⚠️ **Não verificado:** compilação do instalador Inno Setup e o atalho do Menu Iniciar (os testes usam `-NoShortcuts` para não mexer no seu perfil).
+- ✅ Instalador Inno Setup 6.7.3 compilado (`SYSTEM-0.1.0-setup.exe`). Instalação silenciosa numa pasta temporária: atalho no Menu Iniciar e entrada em "Aplicativos instalados" criados, autoteste do programa instalado ok (`frozen=true`, banco v6); desinstalação removeu pasta, atalho e entrada. A pasta de dados não foi criada nem tocada. `/DIR=` dentro da pasta de dados é recusado (código 1) sem criar nada.
 - ⚠️ Fechar o app por `WM_CLOSE` com o diálogo do Despertar aberto não encerrou em 3 s no teste automatizado; o fechamento normal pela janela não foi testado à mão.
 - ⚠️ O executável não é assinado digitalmente: o SmartScreen pode avisar na primeira execução (instruções no `LEIA-ME.txt`).
 

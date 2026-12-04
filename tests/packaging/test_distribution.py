@@ -141,6 +141,7 @@ def test_packaging_files_follow_the_rules() -> None:
     iss = (PACKAGING / "installer.iss").read_text(encoding="utf-8")
     assert "PrivilegesRequired=lowest" in iss
     assert "[UninstallDelete]" not in iss and "DelTree" not in iss  # nunca apaga dados
+    assert "function PrepareToInstall" in iss  # recusa a pasta de dados também em /VERYSILENT /DIR=
     assert re.search(r"DefaultDirName=\{localappdata\}\\Programs\\SYSTEM", iss)
     for script in ("install.ps1", "uninstall.ps1", "build.ps1"):
         raw = (PACKAGING / script).read_bytes()
