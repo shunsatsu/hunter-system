@@ -18,6 +18,25 @@ class DashboardPage(QWidget):
         layout.setSpacing(12)
         page_header(layout, t("dashboard.title"), t("dashboard.subtitle"))
 
+        # Fase 5: o que importa hoje, num relance.
+        today = QFrame(objectName="panel")
+        tg = QGridLayout(today)
+        tg.setContentsMargins(20, 16, 20, 16)
+        tg.setHorizontalSpacing(28)
+        self.today: dict[str, tuple[QLabel, QLabel]] = {}
+        for col, key in enumerate(("level", "missions", "reviews", "event", "unread")):
+            value = QLabel("—", objectName="levelLabel" if key == "event" else "todayValue")
+            caption = QLabel(t(f"dashboard.today.{key}"), objectName="fieldName")
+            tg.addWidget(value, 0, col)
+            tg.addWidget(caption, 1, col)
+            tg.setColumnStretch(col, 1)
+            self.today[key] = (value, caption)
+        self.today_hint = QLabel(objectName="systemLine")
+        self.today_hint.setWordWrap(True)
+        tg.addWidget(self.today_hint, 2, 0, 1, 5)
+        layout.addWidget(today)
+        layout.addWidget(QLabel(t("dashboard.system"), objectName="sectionTitle"))
+
         panel = QFrame(objectName="panel")
         grid = QGridLayout(panel)
         grid.setContentsMargins(20, 16, 20, 16)
@@ -40,6 +59,35 @@ class DashboardPage(QWidget):
         layout.addWidget(QLabel(t("dashboard.recent"), objectName="sectionTitle"))
         self.events = QListWidget(objectName="events")
         layout.addWidget(self.events, 1)
+
+    # ------------------------------------------------------------------ hoje
+    def show_character(self, ov) -> None:  # noqa: ANN001 — CharacterOverview
+        value, caption = self.today["level"]
+        if not ov.awakened:
+            value.setText("—")
+            self.today_hint.setText(t("dashboard.today.awaken"))
+            return
+        value.setText(t("dashboard.today.level_value", level=ov.level.level, rank=ov.rank or "—"))
+        caption.setText(t("dashboard.today.level_caption", xp=ov.xp_today))
+        self.today_hint.setText("")
+
+    def show_missions(self, views) -> None:  # noqa: ANN001 — list[MissionView]
+        daily = [v for v in views if v.template.kind == "daily"]
+        open_daily = [v for v in daily if v.state in ("accepted", "in_progress")]
+        done = sum(1 for v in daily if v.state == "completed")
+        self.today["missions"][0].setText(t("dashboard.today.missions_value", done=done, total=len(daily)))
+        self.today["missions"][0].setToolTip(chr(10).join(v.template.title for v in open_daily))
+
+    def show_reviews(self, summary) -> None:  # noqa: ANN001 — ReviewSummary
+        self.today["reviews"][0].setText(str(summary.due))
+
+    def show_event(self, overview) -> None:  # noqa: ANN001 — EventsOverview
+        cur = overview.current
+        self.today["event"][0].setText(cur.template.name if cur else "—")
+        self.today["event"][0].setToolTip(cur.template.description if cur else "")
+
+    def show_unread(self, count: int) -> None:
+        self.today["unread"][0].setText(str(count))
 
     def show_status(self, status: SystemStatus) -> None:
         v = self.values

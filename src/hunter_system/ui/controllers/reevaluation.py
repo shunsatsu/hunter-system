@@ -17,7 +17,14 @@ class ReevaluationController(Controller):
         return self.w.services.reevaluation
 
     def refresh(self) -> None:
-        self.run(self.svc.status(), self.w.reevaluation_page.show_status)
+        self.run(self.svc.status(), self._on_status)
+
+    def _on_status(self, status) -> None:  # noqa: ANN001 — ReevaluationStatus
+        self.w.reevaluation_page.show_status(status)
+        if status.can_start and status.target:
+            self.w.notify("reevaluation_available", t("sys.reeval_available"),
+                          [t("sys.reeval_available_line", rank=status.target)], origin="progression",
+                          dedupe_key=f"reeval:{status.target}")
 
     def start_exam(self) -> None:
         if not self.w._confirm(t("exam.confirm_title"), t("exam.confirm_text")):

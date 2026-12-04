@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -19,6 +19,7 @@ from hunter_system.services.progression_service import CharacterOverview
 class CharacterPage(QWidget):
     awaken_requested = Signal()
     activity_requested = Signal()
+    animate = True  # barra de XP animada (desligada com animações off ou efeitos reduzidos)
 
     def __init__(self) -> None:
         super().__init__()
@@ -106,8 +107,19 @@ class CharacterPage(QWidget):
         self.rank.setText(t("character.rank", rank=ov.rank) if ov.rank else t("character.no_rank"))
         lvl = ov.level
         self.level.setText(t("character.level", level=lvl.level))
+        same_level = self.xp_bar.maximum() == lvl.xp_for_next and getattr(self, "_shown_level", None) == lvl.level
+        start = self.xp_bar.value() if same_level else 0
+        self._shown_level = lvl.level
         self.xp_bar.setRange(0, lvl.xp_for_next)
-        self.xp_bar.setValue(lvl.xp_into_level)
+        if self.animate and start != lvl.xp_into_level and self.isVisible():
+            anim = QPropertyAnimation(self.xp_bar, b"value", self.xp_bar)
+            anim.setDuration(600)
+            anim.setStartValue(start)
+            anim.setEndValue(lvl.xp_into_level)
+            anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+            anim.start(QPropertyAnimation.DeletionPolicy.DeleteWhenStopped)
+        else:
+            self.xp_bar.setValue(lvl.xp_into_level)
         self.total.setText(
             t("character.total_xp", xp=lvl.total_xp, remaining=lvl.xp_remaining, next=lvl.level + 1)
         )

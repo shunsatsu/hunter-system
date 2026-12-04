@@ -45,9 +45,11 @@ def test_character_page_starts_pending(window: MainWindow) -> None:
 
 def test_awakening_flow(window: MainWindow, qtbot, monkeypatch: pytest.MonkeyPatch, messages) -> None:
     _awaken(window, qtbot, monkeypatch)
-    title, lines = messages.last
-    assert title == "[ DESPERTAR CONCLUÍDO ]"
+    title, lines = messages.find("[ DESPERTAR CONCLUÍDO ]")
     assert "RANK OBTIDO: E" in lines
+    # Fase 5: o Despertar é importante (área central) e o novo rank vira notificação própria, uma única vez.
+    assert "awakening_completed" in messages.kinds
+    qtbot.waitUntil(lambda: "rank_up" in messages.kinds, timeout=5000)
     page = window.character_page
     assert page.content.isVisible() or not page.content.isHidden()
     assert page.name.text() == "Kael"

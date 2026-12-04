@@ -23,6 +23,7 @@ from hunter_system.ui.controllers.base import (
     headline,
     skill_change_lines,
 )
+from hunter_system.ui.controllers.notifications import NOTICE_KINDS
 
 
 def notice_lines(notices: tuple[Notice, ...] | list[Notice]) -> list[str]:
@@ -70,21 +71,27 @@ class PracticeController(Controller):
     def refresh(self) -> None:
         # A sincronização vem primeiro na fila do banco: diárias, descobertas, eventos e conquistas.
         self.run(self.svc.sync(), self._announce)
-        self.run(self.svc.missions("missions"), self.w.missions_page.show_missions)
+        self.run(self.svc.missions("missions"), self._on_missions)
         self.run(self.svc.missions("dungeons"), self.w.dungeons_page.show_missions)
         self.run(self.svc.projects(), self.w.projects_page.show_projects)
         self.run(self.svc.courses(), self.w.courses_page.show_courses)
         self.run(self.svc.collection(), self.w.collection_page.show_collection)
-        self.run(self.svc.events(), self.w.events_page.show_events)
-        self.run(self.svc.profile(), self.w.character_page.show_profile)
+        self.run(self.svc.events(), self._on_events)
+        self.run(self.svc.profile(), self.w._on_profile)
         self.run(self.svc.settings(), self.w.settings_page.set_practice)
 
+    def _on_missions(self, views) -> None:  # noqa: ANN001
+        self.w.missions_page.show_missions(views)
+        self.w.dashboard.show_missions(views)
+
+    def _on_events(self, overview) -> None:  # noqa: ANN001
+        self.w.events_page.show_events(overview)
+        self.w.dashboard.show_event(overview)
+
     def _announce(self, notices: tuple[Notice, ...]) -> None:
-        if not notices:
-            return
-        title = notices[0].title if len(notices) == 1 else t("sys.notices_title", count=len(notices))
-        lines = list(notices[0].lines) if len(notices) == 1 else notice_lines(notices)
-        self.w._show_system_message(title, lines)
+        # Cada descoberta vira uma notificação própria (prioridade conforme o tipo).
+        for n in notices:
+            self.w.notify(NOTICE_KINDS.get(n.kind, "system"), n.title, n.lines, origin="practice")
 
     def load_detail(self, page, key: str) -> None:  # noqa: ANN001
         self.run(self.svc.mission_detail(key), page.show_detail)
@@ -109,7 +116,7 @@ class PracticeController(Controller):
     def _fail(self, what: str):  # noqa: ANN202
         return self.failure(what, self.w.practice_finished)
 
-    def _result(self, title: str, r: PracticeResult, extra: list[str] | None = None) -> None:
+    def _result(self, title: str, r: PracticeResult, extra: list[str] | None = None, kind: str = "result") -> None:
         lines = list(extra or [])
         if r.duplicate:
             lines.append(t("sys.duplicate"))
@@ -123,7 +130,8 @@ class PracticeController(Controller):
         lines += attribute_lines(r.attribute_changes)
         lines += notice_lines(r.notices)
         if lines:
-            self.w._show_system_message(headline(r.activity, r.skill_changes, title), lines)
+            self.w.notifications.announce_result(headline(r.activity, r.skill_changes, title), lines, r.activity,
+                                                 r.skill_changes, default=kind, origin="practice")
         self.w.refresh()
         self.w.practice_finished.emit(True)
 
@@ -160,13 +168,13 @@ class PracticeController(Controller):
                 extra.append(t("sys.rubric_gaps", names=", ".join(t(f"rubric.{d}") for d in r.rubric.gaps)))
         if not r.passed:
             extra.append(t("sys.boss_failed_hint"))
-            self.w._show_system_message(t("sys.boss_failed", title=tpl.title), extra)
+            self.w.notify("boss_failed", t("sys.boss_failed", title=tpl.title), extra, origin="practice")
             self.w.refresh()
             self.w.practice_finished.emit(True)
             return
-        title = t("sys.boss_cleared") if tpl.kind == "boss" else (
-            t("sys.dungeon_cleared") if tpl.kind == "dungeon" else t("sys.mission_completed"))
-        self._result(title, r, [t("sys.mission_line", title=tpl.title), *extra])
+        kind = {"boss": "boss_cleared", "dungeon": "dungeon_cleared"}.get(tpl.kind, "mission_completed")
+        title = t(f"sys.{kind}") if kind != "mission_completed" else t("sys.mission_completed")
+        self._result(title, r, [t("sys.mission_line", title=tpl.title), *extra], kind)
 
     def cancel(self, mission_uuid: str) -> None:
         reason = self.w._ask_text(t("missions.cancel_title"), t("missions.cancel_prompt"))
@@ -238,7 +246,8 @@ class PracticeController(Controller):
             return
         summary, files = value
         self.run(self.svc.complete_project(project_uuid, summary, files),
-                 lambda r: self._result(t("sys.project_completed"), r, [t("sys.project_line", name=name)]),
+                 lambda r: self._result(t("sys.project_completed"), r, [t("sys.project_line", name=name)],
+                                       "project_completed"),
                  self._fail("Concluir projeto"))
 
     def attach(self, owner_type: str, owner_uuid: str) -> None:
@@ -273,7 +282,7 @@ class PracticeController(Controller):
     def complete_event(self, event_uuid: str) -> None:
         if not self._require_awakened():
             return
-        self.run(self.svc.complete_event(event_uuid), lambda r: self._result(t("sys.event_completed"), r),
+        self.run(self.svc.complete_event(event_uuid), lambda r: self._result(t("sys.event_completed"), r, kind="event_completed"),
                  self._fail("Evento"))
 
     def save_settings(self, value: PracticeSettings) -> None:

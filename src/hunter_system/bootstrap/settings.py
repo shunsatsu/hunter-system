@@ -27,6 +27,9 @@ log = logging.getLogger(__name__)
 SETTINGS_FORMAT = 1
 RETENTION_MIN = 1
 RETENTION_MAX = 100
+NOTIFICATION_MODES = ("all", "important", "silent")
+TOAST_MIN, TOAST_MAX = 2, 15
+FONT_SCALE_MIN, FONT_SCALE_MAX = 90, 140
 
 
 @dataclass(frozen=True)
@@ -35,13 +38,29 @@ class Settings:
     reduce_effects: bool = False
     auto_backup_daily: bool = True
     backup_retention: int = 10
+    # Fase 5: notificações e acessibilidade
+    notifications_mode: str = "all"  # all | important | silent
+    toast_seconds: int = 5
+    font_scale: int = 100  # % do tamanho base
+
+    def problems(self) -> dict[str, str]:
+        """Campo → mensagem, para cada valor fora do permitido."""
+        found: dict[str, str] = {}
+        if not RETENTION_MIN <= self.backup_retention <= RETENTION_MAX:
+            found["backup_retention"] = f"A retenção de backups deve ficar entre {RETENTION_MIN} e {RETENTION_MAX}."
+        if self.notifications_mode not in NOTIFICATION_MODES:
+            found["notifications_mode"] = "Modo de notificação inválido."
+        if not TOAST_MIN <= self.toast_seconds <= TOAST_MAX:
+            found["toast_seconds"] = f"A duração dos avisos deve ficar entre {TOAST_MIN} e {TOAST_MAX} segundos."
+        if not FONT_SCALE_MIN <= self.font_scale <= FONT_SCALE_MAX:
+            found["font_scale"] = f"O tamanho da fonte deve ficar entre {FONT_SCALE_MIN}% e {FONT_SCALE_MAX}%."
+        return found
 
     def validated(self) -> Settings:
         """Devolve uma cópia válida ou levanta ValueError explicando o problema."""
-        if not RETENTION_MIN <= self.backup_retention <= RETENTION_MAX:
-            raise ValueError(
-                f"A retenção de backups deve ficar entre {RETENTION_MIN} e {RETENTION_MAX}."
-            )
+        found = self.problems()
+        if found:
+            raise ValueError(" ".join(found.values()))
         return self
 
 
@@ -64,11 +83,11 @@ def _from_raw(raw: object) -> tuple[Settings, list[str]]:
         values[f.name] = value
 
     settings = replace(defaults, **values)
-    try:
-        settings.validated()
-    except ValueError as exc:
-        warnings.append(f"{exc} Usando o padrão.")
-        settings = replace(settings, backup_retention=defaults.backup_retention)
+    found = settings.problems()
+    for name, message in found.items():
+        warnings.append(f"{message} Usando o padrão.")
+    if found:
+        settings = replace(settings, **{name: getattr(defaults, name) for name in found})
     return settings, warnings
 
 

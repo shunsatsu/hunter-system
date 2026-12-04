@@ -2,14 +2,15 @@
 
 Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Informação, com progressão inspirada em RPGs: XP, níveis, ranks, habilidades, missões e evidências práticas. Local-first e offline-first.
 
-**Estado atual:** Fase 4 — Prática e gamificação.
-Fases 1 (fundação), 2 (Despertar e progressão) e 3 (habilidades, estudo e Reavaliação) concluídas. A Fase 4 adiciona: missões diárias, principais, secundárias, especiais e ocultas; Dungeons e Boss Challenges; projetos; cursos e certificações; anexos; conquistas, títulos, inventário cosmético e eventos temáticos.
+**Estado atual:** Fase 5 — Experiência visual e notificações.
+Fases 1 (fundação), 2 (Despertar e progressão), 3 (habilidades, estudo e Reavaliação) e 4 (prática) concluídas. A Fase 5 adiciona notificações com histórico (centrais para as importantes, discretas para as comuns), navegação agrupada com atalhos, animações opcionais, tema pelo item equipado e tamanho de fonte. A Fase 4 trouxe: missões diárias, principais, secundárias, especiais e ocultas; Dungeons e Boss Challenges; projetos; cursos e certificações; anexos; conquistas, títulos, inventário cosmético e eventos temáticos.
 
 ## Documentação
 - [Arquitetura](docs/architecture.md)
 - [Regras de progressão](docs/progression.md)
 - [Aprendizagem: habilidades, estudo e Reavaliação](docs/learning.md)
 - [Prática e gamificação: missões, Dungeons, projetos, coleção](docs/practice.md)
+- [Experiência visual e notificações](docs/visual.md)
 - [Backup e restauração](docs/backup.md)
 - [Compatibilidade validada da stack](docs/compatibility.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/README.md)

@@ -12,7 +12,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from hunter_system.bootstrap.settings import RETENTION_MAX, RETENTION_MIN, Settings
+from hunter_system.bootstrap.settings import (
+    FONT_SCALE_MAX,
+    FONT_SCALE_MIN,
+    NOTIFICATION_MODES,
+    RETENTION_MAX,
+    RETENTION_MIN,
+    TOAST_MAX,
+    TOAST_MIN,
+    Settings,
+)
 from hunter_system.i18n import t
 from hunter_system.services.practice_service import PracticeSettings
 from hunter_system.services.progression_service import DAILY_CAP_MAX
@@ -36,6 +45,34 @@ class SettingsPage(QWidget):
         self.reduce_effects = QCheckBox(t("settings.reduce_effects"))
         layout.addWidget(self.animations)
         layout.addWidget(self.reduce_effects)
+        font_row = QHBoxLayout()
+        font_row.addWidget(QLabel(t("settings.font_scale")))
+        self.font_scale = QSpinBox()
+        self.font_scale.setRange(FONT_SCALE_MIN, FONT_SCALE_MAX)
+        self.font_scale.setSingleStep(10)
+        self.font_scale.setSuffix("%")
+        font_row.addWidget(self.font_scale)
+        font_row.addStretch(1)
+        layout.addLayout(font_row)
+
+        layout.addWidget(QLabel(t("settings.section.notifications"), objectName="sectionTitle"))
+        nrow = QHBoxLayout()
+        nrow.addWidget(QLabel(t("settings.notifications_mode")))
+        self.notifications_mode = QComboBox()
+        for mode in NOTIFICATION_MODES:
+            self.notifications_mode.addItem(t(f"settings.notify_mode.{mode}"), mode)
+        nrow.addWidget(self.notifications_mode)
+        nrow.addSpacing(16)
+        nrow.addWidget(QLabel(t("settings.toast_seconds")))
+        self.toast_seconds = QSpinBox()
+        self.toast_seconds.setRange(TOAST_MIN, TOAST_MAX)
+        self.toast_seconds.setSuffix(" s")
+        nrow.addWidget(self.toast_seconds)
+        nrow.addStretch(1)
+        layout.addLayout(nrow)
+        nhint = QLabel(t("settings.notifications_hint"), objectName="muted")
+        nhint.setWordWrap(True)
+        layout.addWidget(nhint)
 
         layout.addWidget(QLabel(t("settings.section.backup"), objectName="sectionTitle"))
         self.auto_backup = QCheckBox(t("settings.auto_backup"))
@@ -136,6 +173,9 @@ class SettingsPage(QWidget):
         self.reduce_effects.setChecked(s.reduce_effects)
         self.auto_backup.setChecked(s.auto_backup_daily)
         self.retention.setValue(s.backup_retention)
+        self.font_scale.setValue(s.font_scale)
+        self.toast_seconds.setValue(s.toast_seconds)
+        self.notifications_mode.setCurrentIndex(max(0, self.notifications_mode.findData(s.notifications_mode)))
 
     def current(self) -> Settings:
         return Settings(
@@ -143,4 +183,7 @@ class SettingsPage(QWidget):
             reduce_effects=self.reduce_effects.isChecked(),
             auto_backup_daily=self.auto_backup.isChecked(),
             backup_retention=self.retention.value(),
+            notifications_mode=self.notifications_mode.currentData(),
+            toast_seconds=self.toast_seconds.value(),
+            font_scale=self.font_scale.value(),
         )

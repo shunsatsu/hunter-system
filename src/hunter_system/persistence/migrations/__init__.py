@@ -1,6 +1,6 @@
 """Migrações de esquema, em ordem. Para adicionar uma, crie mNNNN_nome.py e inclua aqui."""
 
-from hunter_system.persistence.migrations import m0001_initial, m0002_progression, m0003_learning, m0004_practice
+from hunter_system.persistence.migrations import m0001_initial, m0002_progression, m0003_learning, m0004_practice, m0005_notifications
 from hunter_system.persistence.migrations.base import Migration
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -8,6 +8,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     m0002_progression.MIGRATION,
     m0003_learning.MIGRATION,
     m0004_practice.MIGRATION,
+    m0005_notifications.MIGRATION,
 )
 
 __all__ = ["MIGRATIONS", "Migration"]

@@ -16,13 +16,19 @@ class Messages:
 
     def __init__(self) -> None:
         self.items: list[tuple[str, list[str]]] = []
+        self.kinds: list[str] = []
 
-    def __call__(self, title: str, lines: list[str]) -> None:
+    def __call__(self, title: str, lines: list[str], kind: str = "result") -> None:
         self.items.append((title, lines))
+        self.kinds.append(kind)
 
     @property
     def last(self) -> tuple[str, list[str]]:
         return self.items[-1]
+
+    def find(self, title: str) -> tuple[str, list[str]]:
+        """Mensagem mais recente com esse título (notificações da sincronização podem chegar depois)."""
+        return next(item for item in reversed(self.items) if item[0] == title)
 
 
 @pytest.fixture
@@ -40,7 +46,9 @@ def window(qtbot, app_paths: AppPaths, monkeypatch: pytest.MonkeyPatch, messages
     # Nenhum diálogo modal pode abrir durante os testes.
     monkeypatch.setattr(win, "_show_info", lambda text: None)
     monkeypatch.setattr(win, "_show_error", lambda text: pytest.fail(f"erro exibido: {text}"))
+    # Área central e avisos discretos são capturados juntos (a prioridade fica em messages.kinds).
     monkeypatch.setattr(win, "_show_system_message", messages)
+    monkeypatch.setattr(win, "_show_toast", messages)
     qtbot.addWidget(win)
     win.show()
     with qtbot.waitSignal(win.startup_finished, timeout=10_000) as blocker:

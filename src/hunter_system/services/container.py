@@ -9,6 +9,7 @@ from hunter_system.bootstrap.paths import AppPaths
 from hunter_system.bootstrap.settings import Settings
 from hunter_system.persistence.gateway import DatabaseGateway
 from hunter_system.services.learning_service import LearningService
+from hunter_system.services.notification_service import NotificationService
 from hunter_system.services.practice_service import PracticeService
 from hunter_system.services.progression_service import ProgressionService
 from hunter_system.services.reevaluation_service import ReevaluationService
@@ -22,6 +23,7 @@ class Services:
     learning: LearningService
     reevaluation: ReevaluationService
     practice: PracticeService
+    notifications: NotificationService
 
 
 def build_services(paths: AppPaths, gateway: DatabaseGateway, settings: Callable[[], Settings]) -> Services:
@@ -31,4 +33,5 @@ def build_services(paths: AppPaths, gateway: DatabaseGateway, settings: Callable
         learning=LearningService(gateway),
         reevaluation=ReevaluationService(gateway),
         practice=PracticeService(gateway, paths),
+        notifications=NotificationService(gateway),
     )

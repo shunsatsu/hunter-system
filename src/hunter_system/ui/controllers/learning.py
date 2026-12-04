@@ -52,7 +52,11 @@ class LearningController(Controller):
     def refresh(self) -> None:
         self.run(self.svc.skill_disciplines(), self.w.skills_page.show_disciplines)
         self.run(self.svc.tracks(), self.w.tracks_page.show_tracks)
-        self.run(self.svc.review_summary(), self.w.reviews_page.show_summary)
+        self.run(self.svc.review_summary(), self._on_reviews)
+
+    def _on_reviews(self, summary) -> None:  # noqa: ANN001
+        self.w.reviews_page.show_summary(summary)
+        self.w.dashboard.show_reviews(summary)
         self.run(self.svc.gaps(), self.w.reviews_page.show_gaps)
 
     def load_tree(self, discipline_id: int) -> None:
@@ -84,7 +88,8 @@ class LearningController(Controller):
         lines += skill_change_lines(result.skill_changes)
         lines += attribute_lines(result.attribute_changes)
         if lines:
-            self.w._show_system_message(headline(result.activity, result.skill_changes, title), lines)
+            self.w.notifications.announce_result(headline(result.activity, result.skill_changes, title), lines,
+                                                 result.activity, result.skill_changes, origin="learning")
         self.w.refresh()
 
     # habilidades e evidências --------------------------------------------

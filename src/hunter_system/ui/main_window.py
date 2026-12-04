@@ -11,19 +11,23 @@ import logging
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QFileDialog,
     QFrame,
     QGraphicsDropShadowEffect,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QScrollArea,
     QMainWindow,
     QMessageBox,
     QStackedWidget,
@@ -64,7 +68,9 @@ from hunter_system.services.reevaluation_service import ExamPlan, ExamSubmission
 from hunter_system.services.system_service import StartupReport
 from hunter_system.ui.async_bridge import call_async
 from hunter_system.ui.controllers.backup import BackupController
+from hunter_system.domain import notifications as notification_rules
 from hunter_system.ui.controllers.learning import LearningController
+from hunter_system.ui.controllers.notifications import NotificationController
 from hunter_system.ui.controllers.practice import PracticeController
 from hunter_system.ui.controllers.progression import ProgressionController
 from hunter_system.ui.controllers.reevaluation import ReevaluationController
@@ -89,7 +95,6 @@ from hunter_system.ui.dialogs.practice_dialogs import (
     ProjectDialog,
 )
 from hunter_system.ui.dialogs.quiz_dialog import FeedbackDialog, QuizDialog
-from hunter_system.ui.dialogs.system_message import SystemMessageDialog
 from hunter_system.ui.pages.backup_page import BackupPage
 from hunter_system.ui.pages.character_page import CharacterPage
 from hunter_system.ui.pages.collection_page import CollectionPage, EventsPage
@@ -97,15 +102,25 @@ from hunter_system.ui.pages.dashboard import DashboardPage
 from hunter_system.ui.pages.disciplines_page import DisciplinesPage
 from hunter_system.ui.pages.history_page import HistoryPage
 from hunter_system.ui.pages.missions_page import MissionsPage
+from hunter_system.ui.pages.notifications_page import NotificationsPage
 from hunter_system.ui.pages.projects_page import CoursesPage, ProjectsPage
 from hunter_system.ui.pages.reevaluation_page import ReevaluationPage
 from hunter_system.ui.pages.reviews_page import ReviewsPage
 from hunter_system.ui.pages.settings_page import SettingsPage
 from hunter_system.ui.pages.skills_page import SkillsPage
 from hunter_system.ui.pages.tracks_page import TracksPage
-from hunter_system.ui.theme import TOKENS, build_qss
+from hunter_system.ui.theme import TOKENS, build_qss, tokens_for
+from hunter_system.ui.widgets.notifications import Motion, Presentation, SystemOverlay, ToastHost
 
 log = logging.getLogger(__name__)
+
+# Navegação agrupada (Fase 5): (grupo, [chaves de página]).
+NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("character", ("dashboard", "character", "collection", "notifications")),
+    ("practice", ("missions", "dungeons", "events", "projects", "courses")),
+    ("learning", ("skills", "tracks", "reviews", "disciplines", "reevaluation")),
+    ("system", ("history", "backup", "settings")),
+)
 
 
 class MainWindow(QMainWindow):
@@ -152,6 +167,9 @@ class MainWindow(QMainWindow):
         side.addWidget(self.brand)
         self.nav = QListWidget(objectName="nav")
         side.addWidget(self.nav, 1)
+        self.bell = QPushButton(objectName="bell")
+        self.bell.setToolTip(t("notifications.bell_tip"))
+        side.addWidget(self.bell)
         outer.addWidget(sidebar)
         self.stack = QStackedWidget()
         outer.addWidget(self.stack, 1)
@@ -173,36 +191,45 @@ class MainWindow(QMainWindow):
         self.courses_page = CoursesPage()
         self.collection_page = CollectionPage()
         self.events_page = EventsPage()
-        pages: list[tuple[str, QWidget]] = [
-            ("dashboard", self.dashboard),
-            ("character", self.character_page),
-            ("missions", self.missions_page),
-            ("dungeons", self.dungeons_page),
-            ("events", self.events_page),
-            ("skills", self.skills_page),
-            ("tracks", self.tracks_page),
-            ("reviews", self.reviews_page),
-            ("projects", self.projects_page),
-            ("courses", self.courses_page),
-            ("collection", self.collection_page),
-            ("disciplines", self.disciplines_page),
-            ("history", self.history_page),
-            ("reevaluation", self.reevaluation_page),
-            ("backup", self.backup_page),
-            ("settings", self.settings_page),
-        ]
-        self.page_keys = [key for key, _ in pages]
-        for key, widget in pages:
-            self.nav.addItem(t(f"nav.{key}"))
-            self.stack.addWidget(widget)
-        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
-        self.nav.setCurrentRow(0)
+        self.notifications_page = NotificationsPage()
+        widgets: dict[str, QWidget] = {
+            "dashboard": self.dashboard, "character": self.character_page, "collection": self.collection_page,
+            "notifications": self.notifications_page, "missions": self.missions_page,
+            "dungeons": self.dungeons_page, "events": self.events_page, "projects": self.projects_page,
+            "courses": self.courses_page, "skills": self.skills_page, "tracks": self.tracks_page,
+            "reviews": self.reviews_page, "disciplines": self.disciplines_page,
+            "reevaluation": self.reevaluation_page, "history": self.history_page, "backup": self.backup_page,
+            "settings": self._scrolled(self.settings_page),
+        }
+        self.page_keys: list[str] = []
+        for group, keys in NAV_GROUPS:
+            header = QListWidgetItem(t(f"nav.group.{group}").upper())
+            header.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.nav.addItem(header)
+            for key in keys:
+                item = QListWidgetItem(t(f"nav.{key}"))
+                item.setData(Qt.ItemDataRole.UserRole, key)
+                self.nav.addItem(item)
+                self.page_keys.append(key)
+                self.stack.addWidget(widgets[key])
+        self.nav.currentItemChanged.connect(self._on_nav)
+        self.show_page("dashboard")
+
+        # Notificações: área central (importantes) e avisos discretos (comuns).
+        self.overlay = SystemOverlay(root)
+        self.toasts = ToastHost(root)
+        self.toasts.opened.connect(lambda: self.show_page("notifications"))
+        self.bell.clicked.connect(lambda: self.show_page("notifications"))
+        self._accent: str | None = None
+        self._set_unread(0)
+        self._install_shortcuts()
 
         self.progression = ProgressionController(self)
         self.backup = BackupController(self)
         self.learning = LearningController(self)
         self.reevaluation = ReevaluationController(self)
         self.practice = PracticeController(self)
+        self.notifications = NotificationController(self)
 
         self.backup_page.create_requested.connect(self.create_backup)
         self.backup_page.restore_requested.connect(self.backup.restore_selected)
@@ -220,8 +247,70 @@ class MainWindow(QMainWindow):
         self.backup_page.set_busy(True)
         self._apply_visual_settings(store.current)
 
+    @staticmethod
+    def _scrolled(page: QWidget) -> QScrollArea:
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(page)
+        return area
+
     def show_page(self, key: str) -> None:
-        self.nav.setCurrentRow(self.page_keys.index(key))
+        for row in range(self.nav.count()):
+            if self.nav.item(row).data(Qt.ItemDataRole.UserRole) == key:
+                self.nav.setCurrentRow(row)
+                return
+        raise KeyError(key)
+
+    def current_page_key(self) -> str:
+        return self.page_keys[self.stack.currentIndex()]
+
+    def _on_nav(self, item: QListWidgetItem | None, _previous: QListWidgetItem | None = None) -> None:
+        key = item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+        if key is None:
+            return
+        widget = self.stack.widget(self.page_keys.index(key))
+        self.stack.setCurrentWidget(widget)
+        if key == "notifications" and self._ready:
+            self.notifications.refresh()
+        if self._motion().animate and not self._store.current.reduce_effects:
+            effect = QGraphicsOpacityEffect(widget)
+            widget.setGraphicsEffect(effect)
+            anim = QPropertyAnimation(effect, b"opacity", widget)
+            anim.setDuration(160)
+            anim.setStartValue(0.35)
+            anim.setEndValue(1.0)
+            anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+            # Remove o efeito no fim: efeitos permanentes deixam o desenho mais lento.
+            anim.finished.connect(lambda: widget.setGraphicsEffect(None))
+            anim.start(QPropertyAnimation.DeletionPolicy.DeleteWhenStopped)
+
+    def _install_shortcuts(self) -> None:
+        """Ctrl+1…Ctrl+9: primeiras páginas; Ctrl+Shift+N: notificações; F5: atualizar; Esc: fecha o aviso central."""
+        for i, key in enumerate(self.page_keys[:9], start=1):
+            QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda k=key: self.show_page(k))
+        QShortcut(QKeySequence("Ctrl+Shift+N"), self, activated=lambda: self.show_page("notifications"))
+        QShortcut(QKeySequence("F5"), self, activated=self.refresh)
+        QShortcut(QKeySequence("Escape"), self, activated=self.overlay.dismiss)
+
+    def _motion(self) -> Motion:
+        s = self._store.current
+        return Motion(animate=s.animations_enabled, reduce_effects=s.reduce_effects)
+
+    def notify(self, kind: str, title: str, lines=(), **kw) -> None:  # noqa: ANN001, ANN003
+        self.notifications.notify(kind, title, lines, **kw)
+
+    def _set_unread(self, count: int) -> None:
+        self.bell.setText(t("notifications.bell", count=count) if count else t("notifications.bell_none"))
+        self.bell.setProperty("unread", "true" if count else "false")
+        self.bell.style().unpolish(self.bell)
+        self.bell.style().polish(self.bell)
+        self.dashboard.show_unread(count)
+
+    def _on_profile(self, profile) -> None:  # noqa: ANN001 — Profile (Fase 4)
+        self.character_page.show_profile(profile)
+        if profile.theme_color != self._accent:
+            self._accent = profile.theme_color
+            self._apply_visual_settings(self._store.current)
 
     # atalhos públicos (usados pelas páginas e pelos testes)
     def start_awakening(self) -> None:
@@ -292,6 +381,7 @@ class MainWindow(QMainWindow):
         self.learning.refresh()
         self.reevaluation.refresh()
         self.practice.refresh()
+        self.notifications.refresh()
         system = self.services.system
         self._call(system.status(), self.dashboard.show_status, self._on_background_error)
         self._call(system.recent_events(), self.dashboard.show_events, self._on_background_error)
@@ -317,14 +407,16 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(t("settings.saved"), 5000)
 
     def _apply_visual_settings(self, settings: Settings) -> None:
+        tokens = tokens_for(getattr(self, "_accent", None))
         app = QApplication.instance()
         if isinstance(app, QApplication):
-            app.setStyleSheet(build_qss(settings))
+            app.setStyleSheet(build_qss(settings, tokens))
+        self.character_page.animate = settings.animations_enabled and not settings.reduce_effects
         if settings.reduce_effects:
             self.brand.setGraphicsEffect(None)
         else:
             glow = QGraphicsDropShadowEffect(self.brand)
-            glow.setColor(QColor(TOKENS.accent))
+            glow.setColor(QColor(tokens.accent))
             glow.setBlurRadius(18)
             glow.setOffset(0, 0)
             self.brand.setGraphicsEffect(glow)
@@ -424,8 +516,20 @@ class MainWindow(QMainWindow):
     def _show_discipline_detail(self, detail: DisciplineDetail) -> None:
         DisciplineDetailDialog(detail, self).exec()
 
-    def _show_system_message(self, title: str, lines: list[str]) -> None:
-        SystemMessageDialog(title, lines, self).exec()
+    def _presentation(self, title: str, lines: list[str], kind: str, seconds: float) -> Presentation:
+        d = notification_rules.kind_def(kind)
+        tokens = tokens_for(self._accent)
+        return Presentation(d.icon, title, tuple(lines), getattr(tokens, d.accent, tokens.accent), seconds)
+
+    def _show_system_message(self, title: str, lines: list[str], kind: str = "result") -> None:
+        """Mensagem importante: ocupa a área central por alguns segundos (não bloqueia)."""
+        seconds = notification_rules.central_seconds(len(lines))
+        self.overlay.present(self._presentation(title, lines, kind, seconds), self._motion(), t("overlay.hint"))
+
+    def _show_toast(self, title: str, lines: list[str], kind: str = "result") -> None:
+        """Mensagem comum: aviso discreto no canto."""
+        seconds = float(self._store.current.toast_seconds)
+        self.toasts.push(self._presentation(title, lines, kind, seconds), self._motion())
 
     def _open_url(self, url: str) -> None:
         if url:

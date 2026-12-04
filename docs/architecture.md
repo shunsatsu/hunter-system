@@ -1,6 +1,6 @@
 # Arquitetura
 
-Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 4). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md).
+Monólito modular em camadas (ADR-0001). Este documento descreve o que **existe no código hoje** (Fase 5). Regras de progressão: [progression.md](progression.md); aprendizagem: [learning.md](learning.md); prática: [practice.md](practice.md); visual e notificações: [visual.md](visual.md).
 
 ## Camadas
 
@@ -32,6 +32,7 @@ src/hunter_system/
 │   ├── skills.py            estados de habilidade, grupos de pré-requisitos, ordem topológica
 │   ├── study.py             caixas de Leitner, estados de conteúdo, regras de lacunas
 │   ├── exam.py              sorteio equilibrado de questões, desafios, aprovação
+│   ├── notifications.py     tipos, prioridades e onde cada notificação aparece
 │   └── missions.py          tipos/estados de missão, critérios, sorteio de diárias, eventos, rubrica do Boss
 ├── content/
 │   ├── catalog.py           9 áreas e 81 disciplinas iniciais
@@ -54,7 +55,8 @@ src/hunter_system/
 │       ├── m0001_initial.py schema_migration, app_meta, audit_log + triggers
 │       ├── m0002_progression.py  progressão: catálogo, personagem, regras, ledgers
 │       ├── m0003_learning.py     aprendizagem: habilidades, evidências, estudo, Reavaliação
-│       └── m0004_practice.py     prática: missões, projetos, cursos, anexos, coleção, eventos
+│       ├── m0004_practice.py     prática: missões, projetos, cursos, anexos, coleção, eventos
+│       └── m0005_notifications.py  notificações (histórico, leitura única)
 ├── services/
 │   ├── system_service.py    startup, status, backup, restauração (com auditoria)
 │   ├── progression_service.py  Despertar, atividades, estornos, histórico, rank (award_activity)
@@ -62,6 +64,7 @@ src/hunter_system/
 │   ├── learning_service.py  habilidades, evidências, questionários, revisões, trilhas, lacunas
 │   ├── reevaluation_service.py  exame de Reavaliação
 │   ├── practice_service.py  missões, Dungeons/Boss, projetos, cursos, anexos, coleção, eventos
+│   ├── notification_service.py  publicar, listar, contar e marcar notificações
 │   └── container.py         build_services(): monta todos os serviços
 ├── i18n/                    t("chave") + catálogo pt_BR
 └── ui/
@@ -69,12 +72,12 @@ src/hunter_system/
     ├── theme.py             tokens de cor + QSS (ícones em ui/assets/*.svg)
     ├── formatting.py        datas locais e tamanhos em pt-BR
     ├── main_window.py       moldura, navegação e ganchos de diálogo (_ask_*, _show_*, _confirm)
-    ├── controllers/         progression, backup, learning, reevaluation, practice (decisão L10)
-    ├── widgets/skill_tree.py  árvore de habilidades (QGraphicsView)
+    ├── controllers/         progression, backup, learning, reevaluation, practice, notifications (L10)
+    ├── widgets/             skill_tree.py (árvore), notifications.py (área central + avisos)
     ├── dialogs/             Despertar, atividade, disciplina, evidência, habilidade, pergunta,
     │                        trilha, conteúdo, lacuna, questionário, exame, detalhe da disciplina,
     │                        conclusão de missão (rubrica + anexos), missão, projeto, entrega, curso
-    └── pages/               painel, personagem, missões, Dungeons, eventos, habilidades, trilhas,
+    └── pages/               painel, personagem, notificações, missões, Dungeons, eventos, habilidades, trilhas,
                              revisões, projetos, cursos, coleção, disciplinas, histórico,
                              reavaliação, backup, configurações
 ```
@@ -92,7 +95,7 @@ src/hunter_system/
 7. A janela recebe o resultado pela `async_bridge` e atualiza as páginas.
 8. Se ainda não houve Despertar, a janela oferece o assistente.
 
-## Banco de dados (versão 4)
+## Banco de dados (versão 5)
 
 Todas as tabelas são `STRICT`; `foreign_keys=ON`.
 
@@ -146,16 +149,21 @@ O estado das habilidades não é gravado: é calculado a partir de `evidence`, `
 | `achievement_unlock`, `title_unlock`, `inventory_item`, `loadout` | Coleção (append-only) e itens equipados |
 | `event_instance` | Eventos temáticos por período |
 
+**Migração 0005 — notificações** (detalhes em [visual.md](visual.md)): `notification` — tipo, prioridade, título, linhas (JSON), origem, visual (JSON), `dedupe_key` única, data e `read_at` (só pode ser preenchido uma vez; nada é apagado).
+
 Eventos de auditoria: `database.created`, `database.migrated`, `backup.created`, `backup.restored`, `awakening.completed`, `rank.achieved`, `activity.registered`, `level.increased`, `activity.reversed`, `catalog.discipline_added`, `progression.daily_cap_changed` e os das Fases 3 e 4 (listas em [learning.md](learning.md#eventos-de-auditoria) e [practice.md](practice.md#eventos-de-auditoria)).
 
 ## Configurações (`settings\settings.json`)
 
 | Campo | Padrão | Uso atual |
 |---|---|---|
-| `animations_enabled` | `true` | Guardado; usado a partir da Fase 5 |
+| `animations_enabled` | `true` | Transições, entrada das notificações e barra de XP animada |
 | `reduce_effects` | `false` | Desliga o brilho e as transparências imediatamente |
 | `auto_backup_daily` | `true` | Backup automático ao abrir, no máximo 1 a cada 24 h |
 | `backup_retention` | `10` | Nº de backups **automáticos** mantidos (1–100) |
+| `notifications_mode` | `all` | `all`, `important` ou `silent` (Fase 5) |
+| `toast_seconds` | `5` | Duração dos avisos discretos (2–15 s) |
+| `font_scale` | `100` | Tamanho da fonte, 90–140% |
 
 ## Testes
 

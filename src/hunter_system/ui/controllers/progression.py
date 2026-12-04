@@ -28,8 +28,14 @@ class ProgressionController(Controller):
 
     def _on_overview(self, overview: CharacterOverview) -> None:
         w = self.w
+        previous = w._overview
         w._overview = overview
+        if previous is not None and overview.rank and overview.rank != previous.rank:
+            # Uma única vez por rank (dedupe_key), mesmo que a janela recarregue várias vezes.
+            w.notify("rank_up", t("sys.rank_up_title"), [t("sys.rank_granted", rank=overview.rank)],
+                     origin="progression", dedupe_key=f"rank:{overview.rank}")
         w.character_page.show_overview(overview)
+        w.dashboard.show_character(overview)
         w.settings_page.set_daily_cap(overview.daily_cap)
         if not overview.awakened and w.offer_awakening_on_startup and not w._awakening_offered:
             w._awakening_offered = True
@@ -54,7 +60,7 @@ class ProgressionController(Controller):
         lines = [t("sys.awakening_welcome", name=name) if result.first_time else t("sys.awakening_again")]
         if result.rank_granted:
             lines.append(t("sys.rank_granted", rank=result.rank_granted))
-        self.w._show_system_message(t("sys.awakening_done"), lines)
+        self.w.notify("awakening_completed", t("sys.awakening_done"), lines, origin="progression")
         self.w.refresh()
         self.w.awakening_finished.emit(True)
 
@@ -81,7 +87,7 @@ class ProgressionController(Controller):
 
     def _on_activity_ok(self, r: ActivityResult) -> None:
         title = t("sys.level_up") if (not r.duplicate and r.leveled_up) else t("sys.activity_done")
-        self.w._show_system_message(title, activity_lines(r))
+        self.w.notifications.announce_result(title, activity_lines(r), r, (), origin="progression")
         self.w.refresh()
         self.w.activity_finished.emit(True)
 
@@ -95,7 +101,7 @@ class ProgressionController(Controller):
                 lines = [t("sys.reversal_already")]
             else:
                 lines = [t("sys.reversal_xp", xp=result.xp_removed), *attribute_lines(result.attribute_changes)]
-            self.w._show_system_message(t("sys.reversal_done"), lines)
+            self.w.notify("result", t("sys.reversal_done"), lines, origin="progression")
             self.w.refresh()
             self.w.reversal_finished.emit(True)
 
