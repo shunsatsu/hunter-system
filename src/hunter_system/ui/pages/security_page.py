@@ -25,15 +25,15 @@ from hunter_system.persistence.tamper_drill import DrillReport
 from hunter_system.services.security_service import AuditPage, BackupCheck, ReviewItem
 from hunter_system.ui.formatting import format_datetime
 from hunter_system.ui.pages.common import fit_columns, make_table, page_header, set_state
-from hunter_system.ui.theme import TOKENS
+from hunter_system.ui.theme import current_tokens
 
 _ICON = {"ok": "✔", "warning": "⚠", "error": "✖"}
-_COLOR = {"ok": TOKENS.success, "warning": TOKENS.gold, "error": TOKENS.danger}
+_COLOR_KEY = {"ok": "success", "warning": "gold", "error": "danger"}
 
 
 def _status_item(status: str) -> QTableWidgetItem:
     item = QTableWidgetItem(f"{_ICON[status]} {t(f'security.status.{status}')}")
-    item.setForeground(QColor(_COLOR[status]))
+    item.setForeground(QColor(getattr(current_tokens(), _COLOR_KEY[status])))
     return item
 
 

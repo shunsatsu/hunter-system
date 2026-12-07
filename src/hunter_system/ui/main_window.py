@@ -8,6 +8,7 @@ possam substituí-los sem abrir janelas modais.
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -129,8 +130,18 @@ from hunter_system.ui.pages.settings_page import SettingsPage
 from hunter_system.ui.pages.skills_page import SkillsPage
 from hunter_system.ui.pages.tracks_page import TracksPage
 from hunter_system.ui.sound import SoundPlayer
-from hunter_system.ui.theme import TOKENS, build_qss, tokens_for
-from hunter_system.ui.widgets.notifications import Motion, Presentation, SystemOverlay, ToastHost
+from hunter_system.ui.chrome import (
+    RESIZE_MARGIN,
+    BackgroundWidget,
+    SystemFrame,
+    TitleBar,
+    cursor_for,
+    edges_at,
+    install_dialog_chrome,
+    start_resize,
+)
+from hunter_system.ui.theme import build_qss, current_tokens, set_current_tokens, tokens_for_settings
+from hunter_system.ui.widgets.notifications import Motion, Presentation, SystemOverlay, ToastHost, typing_ticks
 
 log = logging.getLogger(__name__)
 
@@ -202,11 +213,27 @@ class MainWindow(QMainWindow):
             app.installEventFilter(self._interface_sounds)
 
         self.setWindowTitle(t("app.title"))
+        # v0.6.0: janela sem a moldura do Windows; a barra de título é desenhada pelo app.
+        self.setWindowFlags(
+            Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.WindowMinMaxButtonsHint
+        )
+        self.setMouseTracking(True)
+        self.setContentsMargins(RESIZE_MARGIN, RESIZE_MARGIN, RESIZE_MARGIN, RESIZE_MARGIN)
         self.resize(1240, 780)
         self.setMinimumSize(1000, 660)
+        self.dialog_chrome = install_dialog_chrome(app) if isinstance(app, QApplication) else None
 
-        root = QWidget(objectName="root")
-        outer = QHBoxLayout(root)
+        root = BackgroundWidget()
+        self.background = root
+        column = QVBoxLayout(root)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        self.title_bar = TitleBar(self, t("app.title"))
+        column.addWidget(self.title_bar)
+        body = QWidget(objectName="content")
+        column.addWidget(body, 1)
+        outer = QHBoxLayout(body)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         sidebar = QFrame(objectName="sidebar")
@@ -225,8 +252,13 @@ class MainWindow(QMainWindow):
         self.bell.setToolTip(t("notifications.bell_tip"))
         side.addWidget(self.bell)
         outer.addWidget(sidebar)
-        self.stack = QStackedWidget()
-        outer.addWidget(self.stack, 1)
+        self.stack = QStackedWidget(objectName="stack")
+        self.frame = SystemFrame(self.stack)
+        root.quiet = self.frame
+        frame_box = QVBoxLayout()
+        frame_box.setContentsMargins(14, 10, 14, 12)
+        frame_box.addWidget(self.frame)
+        outer.addLayout(frame_box, 1)
         self.setCentralWidget(root)
 
         self.dashboard = DashboardPage()
@@ -275,13 +307,13 @@ class MainWindow(QMainWindow):
         self.show_page("dashboard")
 
         # Notificações: área central (importantes) e avisos discretos (comuns).
-        self.overlay = SystemOverlay(root)
+        self.overlay = SystemOverlay(root, t("overlay.header"))
+        self._last_sound: tuple[str, float] | None = None
         self.toasts = ToastHost(root)
         self.toasts.opened.connect(lambda: self.show_page("notifications"))
         self.bell.clicked.connect(lambda: self.show_page("notifications"))
         self.tutorial_btn.clicked.connect(lambda: self.show_tutorial())
         self.refreshed.connect(self._on_first_refresh)
-        self._accent: str | None = None
         self._set_unread(0)
         self._install_shortcuts()
 
@@ -318,6 +350,7 @@ class MainWindow(QMainWindow):
         self.settings_page.save_requested.connect(self.save_settings)
         self.settings_page.tutorials_reset_requested.connect(self.reset_tutorials)
         self.settings_page.sound_test_requested.connect(self.test_sound)
+        self.settings_page.sounds_folder_requested.connect(self.pick_sounds_folder)
         self.settings_page.daily_cap_save_requested.connect(self.progression.save_daily_cap)
         self.character_page.awaken_requested.connect(self.start_awakening)
         self.character_page.activity_requested.connect(self.register_activity)
@@ -334,6 +367,7 @@ class MainWindow(QMainWindow):
     def _scrolled(page: QWidget) -> QScrollArea:
         area = QScrollArea()
         area.setWidgetResizable(True)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         area.setWidget(page)
         return area
 
@@ -353,6 +387,7 @@ class MainWindow(QMainWindow):
             return
         widget = self.stack.widget(self.page_keys.index(key))
         self.stack.setCurrentWidget(widget)
+        self.frame.set_title(t(f"nav.{key}"))
         if key == "notifications" and self._ready:
             self.notifications.refresh()
         self._maybe_tutorial(key)
@@ -395,10 +430,33 @@ class MainWindow(QMainWindow):
         self.dashboard.show_unread(count)
 
     def _on_profile(self, profile) -> None:  # noqa: ANN001 — Profile (Fase 4)
+        # v0.6.0: a cor do app vem só das Configurações (temas da coleção não mudam mais a cor).
         self.character_page.show_profile(profile)
-        if profile.theme_color != self._accent:
-            self._accent = profile.theme_color
-            self._apply_visual_settings(self._store.current)
+
+    # ------------------------------------------------------------ janela sem moldura
+    def changeEvent(self, event) -> None:  # noqa: ANN001, N802
+        if event.type() == QEvent.Type.WindowStateChange:
+            full = self.isMaximized() or self.isFullScreen()
+            # borda fininha para redimensionar (some quando maximizada)
+            m = 0 if full else RESIZE_MARGIN
+            self.setContentsMargins(m, m, m, m)
+            self.title_bar.sync()
+        super().changeEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: ANN001, N802
+        shape = None if self.isMaximized() else cursor_for(edges_at(self, event.position().toPoint()))
+        if shape is None:
+            self.unsetCursor()
+        else:
+            self.setCursor(shape)
+        super().mouseMoveEvent(event)
+
+    def mousePressEvent(self, event) -> None:  # noqa: ANN001, N802
+        if (event.button() == Qt.MouseButton.LeftButton and not self.isMaximized()
+                and start_resize(self, edges_at(self, event.position().toPoint()))):
+            event.accept()
+            return
+        super().mousePressEvent(event)
 
     # atalhos públicos (usados pelas páginas e pelos testes)
     def start_awakening(self) -> None:
@@ -552,13 +610,21 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(t("settings.saved"), 5000)
 
     def _apply_visual_settings(self, settings: Settings) -> None:
-        tokens = tokens_for(getattr(self, "_accent", None))
+        tokens = tokens_for_settings(settings)
+        set_current_tokens(tokens)
         app = QApplication.instance()
         if isinstance(app, QApplication):
             app.setStyleSheet(build_qss(settings, tokens))
-        self.character_page.animate = settings.animations_enabled and not settings.reduce_effects
+        animate = settings.animations_enabled and not settings.reduce_effects
+        self.character_page.animate = animate
+        self.background.configure(settings.background, tokens, animate)
+        self.frame.configure(settings.border_style, settings.animations_enabled, settings.reduce_effects)
+        if self.dialog_chrome is not None:
+            self.dialog_chrome.configure(settings.border_style, settings.animations_enabled, settings.reduce_effects)
+        self.update()
         self.sound.configure(enabled=settings.sounds_enabled, volume=settings.sound_volume,
-                             interface=settings.sound_interface)
+                             interface=settings.sound_interface, typing=settings.sound_typing,
+                             custom_folder=settings.sounds_folder)
         if settings.reduce_effects:
             self.brand.setGraphicsEffect(None)
         else:
@@ -700,8 +766,13 @@ class MainWindow(QMainWindow):
 
     def _sound_event(self, name: str | None) -> None:
         """Gancho único dos efeitos sonoros (os testes registram em vez de tocar)."""
-        if name and not self._closing:
-            self.sound.play(name)
+        if name and not self._closing and self.sound.play(name):
+            self._last_sound = (name, time.monotonic())
+
+    def pick_sounds_folder(self) -> None:
+        folder = self._pick_folder(t("settings.sounds_folder_title"))
+        if folder is not None:
+            self.settings_page.set_sounds_folder(str(folder))
 
     def test_sound(self, volume: int) -> None:
         """Botão "Testar som": toca o som de subir de nível no volume escolhido (mesmo desligado)."""
@@ -715,13 +786,20 @@ class MainWindow(QMainWindow):
 
     def _presentation(self, title: str, lines: list[str], kind: str, seconds: float) -> Presentation:
         d = notification_rules.kind_def(kind)
-        tokens = tokens_for(self._accent)
+        tokens = current_tokens()
         return Presentation(d.icon, title, tuple(lines), getattr(tokens, d.accent, tokens.accent), seconds)
 
     def _show_system_message(self, title: str, lines: list[str], kind: str = "result") -> None:
         """Mensagem importante: ocupa a área central por alguns segundos (não bloqueia)."""
         seconds = notification_rules.central_seconds(len(lines))
-        self.overlay.present(self._presentation(title, lines, kind, seconds), self._motion(), t("overlay.hint"))
+        idle = self.overlay.current is None
+        motion = self._motion()
+        self.overlay.present(self._presentation(title, lines, kind, seconds), motion, t("overlay.hint"))
+        # Digitação com som (se ligada): uma batida por letra, alinhada ao texto que o aviso digita.
+        last = self._last_sound
+        if idle and motion.animate and not motion.reduce_effects and last and time.monotonic() - last[1] < 0.3:
+            parts = [t("overlay.header"), title.upper(), "\n".join(lines)]
+            self.sound.add_typing(last[0], typing_ticks(parts), last[1])
 
     def _show_toast(self, title: str, lines: list[str], kind: str = "result") -> None:
         """Mensagem comum: aviso discreto no canto."""

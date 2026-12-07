@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from hunter_system.domain.skills import SkillState
 from hunter_system.i18n import t
-from hunter_system.ui.theme import TOKENS
+from hunter_system.ui.theme import current_tokens
 
 NODE_W = 196
 NODE_H = 58
@@ -31,13 +31,16 @@ COL_GAP = 74
 ROW_GAP = 18
 MARGIN = 24
 
-STATE_COLORS: dict[SkillState, str] = {
-    SkillState.LOCKED: "#3a4a5e",
-    SkillState.AVAILABLE: TOKENS.accent,
-    SkillState.IN_PROGRESS: TOKENS.accent_2,
-    SkillState.UNLOCKED: TOKENS.success,
-    SkillState.MASTERED: TOKENS.gold,
-}
+def state_color(state: SkillState) -> str:
+    """Cor de cada estado (o "disponível" segue a cor escolhida nas Configurações)."""
+    tk = current_tokens()
+    return {
+        SkillState.LOCKED: "#3a4a5e",
+        SkillState.AVAILABLE: tk.accent,
+        SkillState.IN_PROGRESS: tk.accent_2,
+        SkillState.UNLOCKED: tk.success,
+        SkillState.MASTERED: tk.gold,
+    }[state]
 
 
 class SkillNode(QGraphicsPathItem):
@@ -48,7 +51,7 @@ class SkillNode(QGraphicsPathItem):
         self.skill_id = skill_id
         self.state = state
         self._view = view
-        color = QColor(STATE_COLORS[state])
+        color = QColor(state_color(state))
         fill = QColor(color)
         fill.setAlpha(28 if state != SkillState.LOCKED else 60)
         self.setBrush(QBrush(fill))
@@ -62,7 +65,7 @@ class SkillNode(QGraphicsPathItem):
         title = QGraphicsTextItem(name)
         title.setParentItem(self)
         self._title = title
-        title.setDefaultTextColor(QColor(TOKENS.text if state != SkillState.LOCKED else TOKENS.text_muted))
+        title.setDefaultTextColor(QColor(current_tokens().text if state != SkillState.LOCKED else current_tokens().text_muted))
         font = QFont()
         font.setPointSize(9)
         font.setBold(True)
@@ -82,7 +85,7 @@ class SkillNode(QGraphicsPathItem):
         pen = QPen(self._pen)
         pen.setWidthF(3.0 if selected else 1.4)
         if selected:
-            pen.setColor(QColor(TOKENS.text))
+            pen.setColor(QColor(current_tokens().text))
         self.setPen(pen)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:  # noqa: N802 - API do Qt
@@ -98,7 +101,7 @@ class SkillTreeView(QGraphicsView):
         self.setScene(QGraphicsScene(self))
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
-        self.setBackgroundBrush(QBrush(QColor(TOKENS.bg)))
+        self.setBackgroundBrush(QBrush(QColor(current_tokens().bg)))
         self.setObjectName("skillTree")
         self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.nodes: dict[int, SkillNode] = {}
@@ -136,7 +139,7 @@ class SkillTreeView(QGraphicsView):
             dx = max(30.0, (b.x() - a.x()) / 2)
             path.cubicTo(a + QPointF(dx, 0), b - QPointF(dx, 0), b)
             unlocked = self.nodes[source].state >= SkillState.UNLOCKED
-            pen = QPen(QColor(TOKENS.accent if unlocked else TOKENS.border), 1.6)
+            pen = QPen(QColor(current_tokens().accent if unlocked else current_tokens().border), 1.6)
             if group > 1:
                 pen.setStyle(Qt.PenStyle.DashLine)
             edge = scene.addPath(path, pen)

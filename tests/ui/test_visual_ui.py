@@ -101,7 +101,7 @@ def test_overlay_queue_and_dismiss(qtbot) -> None:
     overlay.present(Presentation("▲", "Nível aumentado", ("Nível 2",), "#facc15", 60), still)
     overlay.present(Presentation("★", "Conquista", ("A",), "#facc15", 60), still)
     assert overlay.isVisible() and overlay.current.title == "Nível aumentado" and overlay.pending() == 1
-    assert "[ NÍVEL AUMENTADO ]" == overlay.title.text()
+    assert overlay.title.text() == "NÍVEL AUMENTADO"
     qtbot.keyClick(overlay, Qt.Key.Key_Escape)
     assert overlay.current.title == "Conquista" and overlay.pending() == 0
     overlay.dismiss()
@@ -140,13 +140,18 @@ def test_real_presentation_through_window(window: MainWindow, qtbot, monkeypatch
     window.toasts.clear()
 
 
-def test_profile_theme_reapplies_accent(window: MainWindow) -> None:
+def test_accent_comes_from_settings_not_from_profile_theme(window: MainWindow) -> None:
+    """v0.6.0: a cor do app é escolhida em Configurações; o tema da coleção não muda mais a cor."""
+    from PySide6.QtWidgets import QApplication
+
     from hunter_system.services.practice_service import Profile
+    from hunter_system.ui.theme import current_tokens
 
     window._on_profile(Profile("Aprendiz", None, None, "#f59e0b"))
-    assert window._accent == "#f59e0b"
-    assert "rgba(245, 158, 11" in window.styleSheet() or "#f59e0b" in __import__(
-        "PySide6.QtWidgets", fromlist=["QApplication"]).QApplication.instance().styleSheet()
     assert "Título: Aprendiz" in window.character_page.profile.text()
-    window._on_profile(Profile(None, None, None, None))
-    assert window._accent is None
+    assert current_tokens().accent != "#f59e0b"
+    window.save_settings(replace(window._store.current, accent_color="custom", custom_color="#f59e0b"))
+    assert current_tokens().accent == "#f59e0b"
+    assert "#f59e0b" in QApplication.instance().styleSheet()
+    window.save_settings(replace(window._store.current, accent_color="verde"))
+    assert current_tokens().accent != "#f59e0b"

@@ -860,6 +860,7 @@ MESSAGES: dict[str, str] = {
     "notify.kind.result": "Resultado",
     "notify.kind.system": "Sistema",
     "overlay.hint": "Clique ou pressione Esc para fechar.",
+    "overlay.header": "AVISO DO SISTEMA",
     "sys.rank_up_title": "Rank alcançado",
     "sys.reeval_available": "Reavaliação disponível",
     "sys.reeval_available_line": "Você cumpre os critérios para tentar o Rank {rank}. Abra a Reavaliação quando estiver pronto.",
@@ -1231,7 +1232,41 @@ MESSAGES: dict[str, str] = {
     "settings.sound_test": "Testar som",
     "settings.sound_unavailable": "Não foi possível tocar o som neste computador.",
     "settings.sounds_hint": (
-        "Sons originais do SYSTEM, gerados pelo próprio app (nenhum som de anime ou de terceiros). "
-        "Salve as configurações para aplicar o volume."
+        "Sons originais do SYSTEM, criados por síntese própria (nenhum som de anime ou de terceiros). "
+        "Salve as configurações para aplicar as mudanças."
+    ),
+    # v0.6.0: aparência A3 e sons
+    "settings.section.appearance": "Aparência",
+    "settings.background": "Fundo animado",
+    "settings.background.veias": "Veios",
+    "settings.background.veias_tip": "Linhas de energia ramificadas, com pulsos de luz deslizando.",
+    "settings.background.descargas": "Descargas",
+    "settings.background.descargas_tip": "A energia salta trechos dos fios e às vezes pula para um fio vizinho.",
+    "settings.accent": "Cor do Sistema",
+    "settings.accent.verde": "Verde",
+    "settings.accent.vermelho": "Vermelho",
+    "settings.accent.azul": "Azul",
+    "settings.accent.roxo": "Roxo",
+    "settings.accent.rosa": "Rosa",
+    "settings.accent.custom": "Personalizada (RGB)",
+    "settings.accent_rgb": "Vermelho, verde e azul (0–255):",
+    "settings.border": "Contorno das janelas",
+    "settings.border.giro": "Luz girando",
+    "settings.border.respira": "Respiração",
+    "settings.border.corrente": "Corrente contínua",
+    "settings.border.holo": "Holograma",
+    "settings.appearance_hint": (
+        "\"Reduzir efeitos\" desliga o fundo animado e os contornos animados (bom para computadores mais "
+        "fracos). Cores de ganho, perigo e recompensa continuam fixas para não confundir."
+    ),
+    "settings.sound_typing": "Som da digitação (uma batida por letra quando o Sistema escreve)",
+    "settings.sounds_folder": "Pasta de sons personalizados:",
+    "settings.sounds_folder_none": "(nenhuma — usando os sons do SYSTEM)",
+    "settings.sounds_folder_pick": "Escolher pasta…",
+    "settings.sounds_folder_clear": "Usar os padrões",
+    "settings.sounds_folder_title": "Escolha a pasta com os seus sons (.wav)",
+    "settings.sounds_folder_hint": (
+        "Opcional. Para trocar um som, coloque na pasta um WAV (PCM 16 bits) com um destes nomes: {names}. "
+        "Sons que faltarem usam o padrão. Os arquivos ficam só neste computador."
     ),
 }

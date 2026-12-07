@@ -68,6 +68,15 @@ def run_self_test(report_path: Path) -> int:
         steps["assets"] = assets
         if not assets:
             raise RuntimeError(f"recursos ausentes em {ASSETS_DIR}")
+        from hunter_system.ui.sound import SOUNDS, SOUNDS_DIR, read_clip  # v0.6.0: sons empacotados
+
+        sounds = sorted(p.stem for p in SOUNDS_DIR.glob("*.wav"))
+        steps["sounds"] = sounds
+        expected = {n for n in SOUNDS if n not in ("click", "scroll")} | {"typing"}
+        if not expected <= set(sounds):
+            raise RuntimeError(f"sons ausentes em {SOUNDS_DIR}: {sorted(expected - set(sounds))}")
+        for name in expected:
+            read_clip((SOUNDS_DIR / f"{name}.wav").read_bytes())
         from hunter_system.lab_runner import run_code
 
         lab = run_code("print(int(input()) * 2)", "21\n", timeout=30)

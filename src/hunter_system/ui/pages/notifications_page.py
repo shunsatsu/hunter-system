@@ -10,7 +10,7 @@ from hunter_system.i18n import t
 from hunter_system.services.notification_service import Notification
 from hunter_system.ui.formatting import format_datetime
 from hunter_system.ui.pages.common import fit_columns, make_table, page_header
-from hunter_system.ui.theme import TOKENS
+from hunter_system.ui.theme import current_tokens
 
 
 class NotificationsPage(QWidget):
@@ -66,7 +66,7 @@ class NotificationsPage(QWidget):
                 item = QTableWidgetItem(text)
                 item.setToolTip("\n".join(n.lines))
                 if col == 0:
-                    item.setForeground(QColor(getattr(TOKENS, n.accent, TOKENS.accent)))
+                    item.setForeground(QColor(getattr(current_tokens(), n.accent, current_tokens().accent)))
                 if not n.read:
                     item.setFont(bold)
                 self.table.setItem(row, col, item)

@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
     gateway = DatabaseGateway(paths.db)
     services = build_services(paths, gateway, lambda: store.current)
     window = MainWindow(services, store, paths)
-    window.show()
+    window.showMaximized()  # v0.6.0: abre ocupando a tela toda
     for warning in warnings:
         window.statusBar().showMessage(t("app.settings_warning", detail=warning), 10000)
     QTimer.singleShot(0, window.start)

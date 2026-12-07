@@ -1,18 +1,24 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QComboBox,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSlider,
     QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from hunter_system.bootstrap.settings import (
+    ACCENT_COLORS,
+    BACKGROUNDS,
+    BORDER_STYLES,
     FONT_SCALE_MAX,
     FONT_SCALE_MIN,
     NOTIFICATION_MODES,
@@ -28,6 +34,8 @@ from hunter_system.i18n import t
 from hunter_system.services.practice_service import PracticeSettings
 from hunter_system.services.progression_service import DAILY_CAP_MAX
 from hunter_system.ui.pages.common import page_header
+from hunter_system.ui.sound import CUSTOM_NAMES
+from hunter_system.ui.theme import ACCENT_HUES, palette
 
 
 class SettingsPage(QWidget):
@@ -36,6 +44,7 @@ class SettingsPage(QWidget):
     practice_save_requested = Signal(object)  # PracticeSettings
     tutorials_reset_requested = Signal()
     sound_test_requested = Signal(int)  # volume
+    sounds_folder_requested = Signal()  # pedir a pasta de sons personalizados
 
     def __init__(self, settings: Settings) -> None:
         super().__init__()
@@ -44,7 +53,62 @@ class SettingsPage(QWidget):
         layout.setSpacing(10)
         page_header(layout, t("settings.title"), t("settings.subtitle"))
 
-        layout.addWidget(QLabel(t("settings.section.visual"), objectName="sectionTitle"))
+        layout.addWidget(QLabel(t("settings.section.appearance"), objectName="sectionTitle"))
+        # fundo animado
+        layout.addWidget(QLabel(t("settings.background")))
+        self.background = self._choices(layout, BACKGROUNDS, "settings.background", tips=True)
+        # cor
+        layout.addWidget(QLabel(t("settings.accent")))
+        colors = QHBoxLayout()
+        colors.setSpacing(8)
+        self.accent = QButtonGroup(self)
+        self.accent.setExclusive(True)
+        self._accent_buttons: dict[str, QPushButton] = {}
+        for name in ACCENT_COLORS:
+            b = QPushButton(objectName="swatch" if name != "custom" else "choice")
+            b.setCheckable(True)
+            b.setToolTip(t(f"settings.accent.{name}"))
+            if name == "custom":
+                b.setText(t("settings.accent.custom"))
+            else:
+                b.setFixedSize(46, 30)
+                b.setStyleSheet(f"QPushButton#swatch {{ background: {palette(ACCENT_HUES[name]).accent}; }}")
+            self.accent.addButton(b)
+            self._accent_buttons[name] = b
+            colors.addWidget(b)
+        colors.addStretch(1)
+        layout.addLayout(colors)
+        self.rgb_box = QWidget()
+        rgb = QGridLayout(self.rgb_box)
+        rgb.setContentsMargins(0, 0, 0, 0)
+        rgb.addWidget(QLabel(t("settings.accent_rgb")), 0, 0, 1, 3)
+        self.rgb: list[QSlider] = []
+        self._rgb_spins: list[QSpinBox] = []
+        for i, letter in enumerate("RGB"):
+            rgb.addWidget(QLabel(letter), i + 1, 0)
+            slider = QSlider(Qt.Orientation.Horizontal)
+            slider.setRange(0, 255)
+            spin = QSpinBox()
+            spin.setRange(0, 255)
+            slider.valueChanged.connect(spin.setValue)
+            spin.valueChanged.connect(slider.setValue)
+            slider.valueChanged.connect(self._rgb_changed)
+            rgb.addWidget(slider, i + 1, 1)
+            rgb.addWidget(spin, i + 1, 2)
+            self.rgb.append(slider)
+            self._rgb_spins.append(spin)
+        self.rgb_preview = QLabel(objectName="swatch")
+        self.rgb_preview.setFixedSize(64, 64)
+        rgb.addWidget(self.rgb_preview, 1, 3, 3, 1)
+        self.rgb_hex = QLabel(objectName="muted")
+        rgb.addWidget(self.rgb_hex, 4, 3)
+        rgb.setColumnStretch(1, 1)
+        self.rgb_box.setMaximumWidth(560)
+        layout.addWidget(self.rgb_box)
+        self.accent.buttonToggled.connect(lambda *_: self.rgb_box.setVisible(self._accent_buttons["custom"].isChecked()))
+        # contorno das janelas
+        layout.addWidget(QLabel(t("settings.border")))
+        self.border = self._choices(layout, BORDER_STYLES, "settings.border")
         self.animations = QCheckBox(t("settings.animations"))
         self.reduce_effects = QCheckBox(t("settings.reduce_effects"))
         layout.addWidget(self.animations)
@@ -58,11 +122,16 @@ class SettingsPage(QWidget):
         font_row.addWidget(self.font_scale)
         font_row.addStretch(1)
         layout.addLayout(font_row)
+        ahint = QLabel(t("settings.appearance_hint"), objectName="muted")
+        ahint.setWordWrap(True)
+        layout.addWidget(ahint)
 
         layout.addWidget(QLabel(t("settings.section.notifications"), objectName="sectionTitle"))
         nrow = QHBoxLayout()
         nrow.addWidget(QLabel(t("settings.notifications_mode")))
         self.notifications_mode = QComboBox()
+        self.notifications_mode.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.notifications_mode.setMinimumContentsLength(38)
         for mode in NOTIFICATION_MODES:
             self.notifications_mode.addItem(t(f"settings.notify_mode.{mode}"), mode)
         nrow.addWidget(self.notifications_mode)
@@ -95,6 +164,8 @@ class SettingsPage(QWidget):
         layout.addWidget(self.sounds)
         self.sound_interface = QCheckBox(t("settings.sound_interface"))
         layout.addWidget(self.sound_interface)
+        self.sound_typing = QCheckBox(t("settings.sound_typing"))
+        layout.addWidget(self.sound_typing)
         srow = QHBoxLayout()
         srow.addWidget(QLabel(t("settings.sound_volume")))
         self.sound_volume = QSpinBox()
@@ -106,10 +177,25 @@ class SettingsPage(QWidget):
         self.sound_test_btn = QPushButton(t("settings.sound_test"))
         srow.addWidget(self.sound_test_btn)
         layout.addLayout(srow)
+        frow = QHBoxLayout()
+        frow.addWidget(QLabel(t("settings.sounds_folder")))
+        self.sounds_folder = QLabel(objectName="muted")
+        self.sounds_folder.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        frow.addWidget(self.sounds_folder, 1)
+        self.sounds_folder_btn = QPushButton(t("settings.sounds_folder_pick"))
+        self.sounds_folder_clear_btn = QPushButton(t("settings.sounds_folder_clear"))
+        frow.addWidget(self.sounds_folder_btn)
+        frow.addWidget(self.sounds_folder_clear_btn)
+        layout.addLayout(frow)
+        names = ", ".join(f"{n}.wav" for k, n in CUSTOM_NAMES.items())
+        fhint = QLabel(t("settings.sounds_folder_hint", names=names), objectName="muted")
+        fhint.setWordWrap(True)
+        layout.addWidget(fhint)
         shint = QLabel(t("settings.sounds_hint"), objectName="muted")
         shint.setWordWrap(True)
         layout.addWidget(shint)
-        self.sounds.toggled.connect(lambda on: (self.sound_interface.setEnabled(on), self.sound_volume.setEnabled(on)))
+        self.sounds.toggled.connect(self._sounds_toggled)
+        self._folder = ""
 
         layout.addWidget(QLabel(t("settings.section.backup"), objectName="sectionTitle"))
         self.auto_backup = QCheckBox(t("settings.auto_backup"))
@@ -186,9 +272,74 @@ class SettingsPage(QWidget):
         self.save_btn.clicked.connect(lambda: self.save_requested.emit(self.current()))
         self.tutorials_reset_btn.clicked.connect(self.tutorials_reset_requested)
         self.sound_test_btn.clicked.connect(lambda: self.sound_test_requested.emit(self.sound_volume.value()))
+        self.sounds_folder_btn.clicked.connect(self.sounds_folder_requested)
+        self.sounds_folder_clear_btn.clicked.connect(lambda: self.set_sounds_folder(""))
         self.cap_btn.clicked.connect(lambda: self.daily_cap_save_requested.emit(self.daily_cap.value()))
         self.practice_btn.clicked.connect(lambda: self.practice_save_requested.emit(self.current_practice()))
         self.set_settings(settings)
+
+    # ------------------------------------------------------------ auxiliares (v0.6.0)
+    def _choices(self, layout: QVBoxLayout, keys: tuple[str, ...], prefix: str, tips: bool = False) -> QButtonGroup:
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        group = QButtonGroup(self)
+        group.setExclusive(True)
+        for key in keys:
+            b = QPushButton(t(f"{prefix}.{key}"), objectName="choice")
+            b.setCheckable(True)
+            b.setProperty("key", key)
+            if tips:
+                b.setToolTip(t(f"{prefix}.{key}_tip"))
+            group.addButton(b)
+            row.addWidget(b)
+        row.addStretch(1)
+        layout.addLayout(row)
+        return group
+
+    @staticmethod
+    def _select(group: QButtonGroup, key: str) -> None:
+        for b in group.buttons():
+            if b.property("key") == key:
+                b.setChecked(True)
+                return
+        group.buttons()[0].setChecked(True)
+
+    @staticmethod
+    def _selected(group: QButtonGroup) -> str:
+        b = group.checkedButton() or group.buttons()[0]
+        return str(b.property("key"))
+
+    def _rgb_changed(self, *_args) -> None:  # noqa: ANN002
+        color = self.custom_color()
+        self.rgb_preview.setStyleSheet(f"QLabel#swatch {{ background: {color}; border: 1px solid #ffffff; }}")
+        self.rgb_hex.setText(color.upper())
+
+    def custom_color(self) -> str:
+        r, g, b = (s.value() for s in self.rgb)
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    def accent_choice(self) -> str:
+        for name, b in self._accent_buttons.items():
+            if b.isChecked():
+                return name
+        return "azul"
+
+    def set_accent(self, name: str, custom: str) -> None:
+        self._accent_buttons.get(name, self._accent_buttons["azul"]).setChecked(True)
+        for slider, i in zip(self.rgb, (1, 3, 5), strict=True):
+            slider.setValue(int(custom[i:i + 2], 16))
+        self._rgb_changed()
+        self.rgb_box.setVisible(name == "custom")
+
+    def set_sounds_folder(self, folder: str) -> None:
+        self._folder = folder
+        self.sounds_folder.setText(folder or t("settings.sounds_folder_none"))
+        self.sounds_folder_clear_btn.setEnabled(bool(folder))
+
+    def _sounds_toggled(self, on: bool) -> None:
+        for w in (self.sound_interface, self.sound_volume, self.sound_typing, self.sounds_folder_btn):
+            w.setEnabled(on)
+        self.sounds_folder_clear_btn.setEnabled(on and bool(self._folder))
 
     def set_daily_cap(self, value: int) -> None:
         self.daily_cap.setValue(value)
@@ -219,8 +370,12 @@ class SettingsPage(QWidget):
         self.sounds.setChecked(s.sounds_enabled)
         self.sound_interface.setChecked(s.sound_interface)
         self.sound_volume.setValue(s.sound_volume)
-        self.sound_interface.setEnabled(s.sounds_enabled)
-        self.sound_volume.setEnabled(s.sounds_enabled)
+        self.sound_typing.setChecked(s.sound_typing)
+        self._select(self.background, s.background)
+        self._select(self.border, s.border_style)
+        self.set_accent(s.accent_color, s.custom_color)
+        self.set_sounds_folder(s.sounds_folder)
+        self._sounds_toggled(s.sounds_enabled)
 
     def set_tutorials_enabled(self, enabled: bool) -> None:
         self.tutorials.setChecked(enabled)
@@ -238,4 +393,10 @@ class SettingsPage(QWidget):
             sounds_enabled=self.sounds.isChecked(),
             sound_volume=self.sound_volume.value(),
             sound_interface=self.sound_interface.isChecked(),
+            background=self._selected(self.background),
+            accent_color=self.accent_choice(),
+            custom_color=self.custom_color(),
+            border_style=self._selected(self.border),
+            sound_typing=self.sound_typing.isChecked(),
+            sounds_folder=self._folder,
         )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import array
+import math
 import uuid
 import wave
 from io import BytesIO
@@ -17,7 +19,18 @@ from hunter_system.services.lab_service import LabSubmission
 from hunter_system.services.progression_service import AwakeningInput
 from hunter_system.ui.dialogs.lab_dialog import LabDialog, result_html
 from hunter_system.ui.main_window import MainWindow
-from hunter_system.ui.sound import SOUNDS, SoundPlayer, sound_for_kind, synthesize
+from hunter_system.ui.sound import (
+    SOUNDS,
+    SOUNDS_DIR,
+    Clip,
+    SoundPlayer,
+    mix_typing,
+    scaled,
+    sound_for_kind,
+    synthesize,
+    volume_gain,
+    write_clip,
+)
 
 pytestmark = pytest.mark.ui
 
@@ -147,33 +160,66 @@ def test_result_html_escapes_user_text() -> None:
 
 
 # ------------------------------------------------------------------ sons
-def test_every_sound_is_valid_wav_and_volume_scales() -> None:
+def test_every_sound_is_valid_wav_and_volume_scales(tmp_path: Path) -> None:
+    player = SoundPlayer(tmp_path)
     for name in SOUNDS:
-        data = synthesize(name, 60)
-        with wave.open(BytesIO(data)) as w:
-            assert w.getnchannels() == 1 and w.getsampwidth() == 2 and w.getnframes() > 100
+        clip = player.clip(name)
+        assert clip is not None and clip.channels == 1 and len(clip.samples) > 100, name
+        assert player.source(name)[0] == ("s" if name in ("click", "scroll") else "d")  # eventos: arquivos do app
+    for name in ("notice", "level_up", "typing"):
+        with wave.open(str(SOUNDS_DIR / f"{name}.wav")) as w:
+            assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, 44100)
     loud = max(abs(int.from_bytes(synthesize("click", 100)[44:][i:i + 2], "little", signed=True))
                for i in range(0, 400, 2))
     quiet = max(abs(int.from_bytes(synthesize("click", 20)[44:][i:i + 2], "little", signed=True))
                 for i in range(0, 400, 2))
     assert loud > quiet > 0
     assert max(synthesize("click", 0)[44:]) == 0
+    clip = player.clip("level_up")
+    assert max(map(abs, scaled(clip, volume_gain(30)).samples)) < max(map(abs, clip.samples))
 
 
 def test_player_respects_settings_priority_and_throttle(tmp_path: Path) -> None:
     played: list[str] = []
     player = SoundPlayer(tmp_path / "sounds", backend=lambda p: played.append(p.stem.split("-")[0]))
     assert player.play("level_up")
-    assert not player.play("click")  # não corta o som de subir de nível
+    assert not player.play("xp")  # não corta o som de subir de nível
     player.configure(enabled=True, volume=40, interface=False)
     player._busy_until = 0
-    assert not player.play("scroll")  # sons de interface desligados
+    assert not player.play("scroll")  # sons de interface desligados (padrão)
     assert player.play("error")
     player.configure(enabled=False, volume=40, interface=True)
-    assert not player.play("notify")
-    assert player.play("notify", force=True)  # botão "Testar som"
-    assert played == ["level_up", "error", "notify"]
+    assert not player.play("notice")
+    assert player.play("notice", force=True)  # botão "Testar som"
+    assert played == ["level_up", "error", "notice"]
     assert (tmp_path / "sounds").is_dir()
+
+
+def test_custom_sounds_folder_overrides_and_bad_files_fall_back(tmp_path: Path) -> None:
+    custom = tmp_path / "meus sons"
+    custom.mkdir()
+    tone = array.array("h", [int(8000 * math.sin(i / 10)) for i in range(4410)])
+    (custom / "nivel.wav").write_bytes(write_clip(Clip(1, 44100, tone)))
+    (custom / "aviso.wav").write_bytes(b"isto nao e um wav")
+    player = SoundPlayer(tmp_path / "cache", backend=lambda p: None)
+    player.configure(enabled=True, volume=100, interface=False, custom_folder=str(custom))
+    assert player.source("level_up")[0].startswith("c")
+    assert len(player.clip("level_up").samples) == 4410  # usa o arquivo do usuário
+    assert player.clip("notice").seconds > 1  # arquivo inválido → som padrão
+    assert player.source("xp")[0] == "d"  # sem arquivo personalizado → padrão
+
+
+def test_typing_ticks_are_mixed_into_the_notice(tmp_path: Path) -> None:
+    from hunter_system.ui.widgets.notifications import TYPE_START, typing_ticks
+
+    ticks = typing_ticks(["AVISO", "NÍVEL", "a b\nc"])
+    assert len(ticks) == 5 + 5 + 3 and ticks[0] > TYPE_START and ticks == sorted(ticks)  # espaços em silêncio
+    player = SoundPlayer(tmp_path)
+    base, tick = player.clip("notice"), player.clip("typing")
+    mixed = mix_typing(base, tick, ticks)
+    assert mixed.seconds >= base.seconds and mixed.samples != base.samples
+    assert len(mix_typing(base, tick, ticks, skip=1.0).samples) == len(mixed.samples) - 44100
+    assert not player.add_typing("notice", ticks, 0.0)  # digitação desligada por padrão
 
 
 def test_broken_backend_disables_sound_quietly(tmp_path: Path) -> None:
@@ -181,16 +227,20 @@ def test_broken_backend_disables_sound_quietly(tmp_path: Path) -> None:
         raise RuntimeError("sem dispositivo")
 
     player = SoundPlayer(tmp_path, backend=boom)
+    player.configure(enabled=True, volume=40, interface=True)
     assert not player.play("click")
     assert not player.play("level_up")
 
 
 def test_sound_for_kind() -> None:
     assert sound_for_kind("level_up", "important") == "level_up"
+    assert sound_for_kind("rank_up", "important") == "rank_up"
     assert sound_for_kind("boss_failed", "important") == "error"
-    assert sound_for_kind("mission_completed", "normal") == "success"
-    assert sound_for_kind("reevaluation_available", "important") == "alert"
-    assert sound_for_kind("result", "normal") == "notify"
+    assert sound_for_kind("mission_completed", "normal") == "completed"
+    assert sound_for_kind("achievement_unlocked", "normal") == "badge"
+    assert sound_for_kind("mission_unlocked", "normal") == "new_mission"
+    assert sound_for_kind("reevaluation_available", "important") == "notice"
+    assert sound_for_kind("result", "normal") == "xp"
     assert sound_for_kind("system", "low") is None
 
 

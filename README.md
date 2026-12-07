@@ -4,6 +4,8 @@ Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Info
 
 **Estado atual:** Fase 8 — Distribuição (todas as fases do plano concluídas).
 
+**Versão 0.6.0:** **visual novo (estilo A3)** em todas as telas e diálogos — janela sem a moldura do Windows, com barra de título própria; **fundo animado** (Veios ou Descargas); painéis chanfrados com **contorno animado** (Luz girando, Respiração, Corrente contínua ou Holograma); **cor do Sistema** à escolha (verde, vermelho, azul, roxo, rosa ou qualquer cor RGB); **Aviso do Sistema** que abre a partir de uma linha de luz e digita o texto. **Sons novos**, todos originais (síntese própria), um para cada tipo de evento, som de digitação opcional e pasta de sons personalizados. Veja [docs/visual.md](docs/visual.md#visual-a3-v060).
+
 **Versão 0.5.0:** **Laboratórios** — 99 simulações práticas cobrindo as 81 disciplinas: consultas SQL corrigidas num banco de teste, código Python executado e comparado com a saída esperada, perguntas de comando/cálculo com resposta exata e roteiros guiados com relatório. Revisão espaçada (3, 7, 14, 30 e 60 dias) mantém a validação constante. E **efeitos sonoros originais** (clique, rolagem, avisos, subir de nível, erro), gerados pelo próprio app, com liga/desliga e volume em Configurações → Sons. Veja [docs/learning.md](docs/learning.md#laboratórios-v050) e [docs/visual.md](docs/visual.md#efeitos-sonoros-v050).
 
 **Versão 0.4.0:** guia de estudo para **todas as 81 disciplinas** (o que é, ordem de estudo, exercício inicial, links oficiais e cursos gratuitos), com botão **Estudar** em Disciplinas e na janela de detalhes da disciplina.

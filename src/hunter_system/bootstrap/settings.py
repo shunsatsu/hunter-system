@@ -24,13 +24,28 @@ from hunter_system.clock import utc_now
 
 log = logging.getLogger(__name__)
 
-SETTINGS_FORMAT = 1
+SETTINGS_FORMAT = 2  # 2 = v0.6.0 (aparência A3; sons de interface passam a vir desligados)
 RETENTION_MIN = 1
 RETENTION_MAX = 100
 NOTIFICATION_MODES = ("all", "important", "silent")
 TOAST_MIN, TOAST_MAX = 2, 15
 FONT_SCALE_MIN, FONT_SCALE_MAX = 90, 140
 VOLUME_MIN, VOLUME_MAX = 0, 100
+# v0.6.0: aparência
+BACKGROUNDS = ("veias", "descargas")
+ACCENT_COLORS = ("verde", "vermelho", "azul", "roxo", "rosa", "custom")
+BORDER_STYLES = ("giro", "respira", "corrente", "holo")
+SOUNDS_FOLDER_MAX = 400
+
+
+def is_hex_color(value: str) -> bool:
+    if len(value) != 7 or not value.startswith("#"):
+        return False
+    try:
+        int(value[1:], 16)
+    except ValueError:
+        return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -49,7 +64,14 @@ class Settings:
     # v0.5.0: efeitos sonoros originais
     sounds_enabled: bool = True
     sound_volume: int = 40  # %
-    sound_interface: bool = True  # cliques e rolagem (além dos avisos do Sistema)
+    sound_interface: bool = False  # cliques e rolagem (desligados por padrão desde a v0.6.0)
+    # v0.6.0: aparência A3 e sons aprovados
+    background: str = "veias"  # fundo animado: veias | descargas
+    accent_color: str = "azul"  # verde | vermelho | azul | roxo | rosa | custom
+    custom_color: str = "#4cc3ff"  # usada quando accent_color == "custom"
+    border_style: str = "giro"  # contorno das janelas: giro | respira | corrente | holo
+    sound_typing: bool = False  # som a cada letra quando o Sistema escreve
+    sounds_folder: str = ""  # pasta com sons personalizados (opcional; só neste computador)
 
     def seen_tutorials(self) -> frozenset[str]:
         return frozenset(k for k in self.tutorials_seen.split(",") if k)
@@ -70,6 +92,16 @@ class Settings:
             found["font_scale"] = f"O tamanho da fonte deve ficar entre {FONT_SCALE_MIN}% e {FONT_SCALE_MAX}%."
         if not VOLUME_MIN <= self.sound_volume <= VOLUME_MAX:
             found["sound_volume"] = f"O volume deve ficar entre {VOLUME_MIN}% e {VOLUME_MAX}%."
+        if self.background not in BACKGROUNDS:
+            found["background"] = "Fundo animado inválido."
+        if self.accent_color not in ACCENT_COLORS:
+            found["accent_color"] = "Cor inválida."
+        if not is_hex_color(self.custom_color):
+            found["custom_color"] = "A cor personalizada deve estar no formato #RRGGBB."
+        if self.border_style not in BORDER_STYLES:
+            found["border_style"] = "Contorno das janelas inválido."
+        if len(self.sounds_folder) > SOUNDS_FOLDER_MAX or any(c in self.sounds_folder for c in "\r\n\0"):
+            found["sounds_folder"] = "Pasta de sons inválida."
         if len(self.tutorials_seen) > 2000 or not all(k.replace("_", "").isalnum() for k in self.seen_tutorials()):
             found["tutorials_seen"] = "Lista de tutoriais vistos inválida."
         return found
@@ -125,7 +157,10 @@ def load_settings(path: Path) -> tuple[Settings, list[str]]:
         return Settings(), [f"Arquivo de configurações ilegível; usando os valores padrão.{where}"]
 
     if isinstance(raw, dict):
-        raw.pop("format", None)
+        old_format = raw.pop("format", 1)
+        if old_format == 1:
+            # v0.6.0: os sons de clique/rolagem passam a começar desligados, inclusive para quem já usava.
+            raw.pop("sound_interface", None)
     settings, warnings = _from_raw(raw)
     for w in warnings:
         log.warning(w)

@@ -21,7 +21,7 @@ from hunter_system.i18n import t
 from hunter_system.services.learning_service import SkillDetail, SkillDisciplines, SkillTree
 from hunter_system.ui.formatting import format_day
 from hunter_system.ui.pages.common import fit_columns, make_table, page_header
-from hunter_system.ui.widgets.skill_tree import STATE_COLORS, SkillTreeView
+from hunter_system.ui.widgets.skill_tree import SkillTreeView, state_color
 
 
 class SkillsPage(QWidget):
@@ -48,7 +48,7 @@ class SkillsPage(QWidget):
         top.addWidget(self.discipline)
         legend = QLabel(
             "  ".join(
-                f'<span style="color:{STATE_COLORS[s]}">■</span> {t(f"skill.state.{s.code}")}' for s in SkillState
+                f'<span style="color:{state_color(s)}">■</span> {t(f"skill.state.{s.code}")}' for s in SkillState
             ),
             objectName="muted",
         )
