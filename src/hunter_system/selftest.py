@@ -83,6 +83,26 @@ def run_self_test(report_path: Path) -> int:
         steps["lab_runner"] = {"stdout": lab.stdout.strip(), "error": lab.error[-200:], "timed_out": lab.timed_out}
         if lab.stdout.strip() != "42":
             raise RuntimeError("o executor de laboratórios de Python não funcionou")
+        # v0.7.0: troféus — catálogo, cálculo no banco e desenho de cada apresentação.
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QColor, QImage, QPainter
+
+        from hunter_system.content.trophies import all_trophies
+        from hunter_system.ui.trophy_art import STYLES, draw_trophy
+
+        overview = services.trophies.overview().result(timeout=60)
+        drawn = 0
+        img = QImage(48, 48, QImage.Format.Format_ARGB32_Premultiplied)
+        for style in STYLES:
+            img.fill(QColor(0, 0, 0, 0))
+            painter = QPainter(img)
+            draw_trophy(painter, QRectF(0, 0, 48, 48), style, "ouro", "Linux")
+            painter.end()
+            drawn += int(img.pixelColor(24, 24).alpha() > 0 or img.pixelColor(24, 16).alpha() > 0)
+        steps["trophies"] = {"total": overview.total, "catalog": len(all_trophies()), "styles_drawn": drawn,
+                             "styles": len(STYLES)}
+        if overview.total != len(all_trophies()) or drawn != len(STYLES):
+            raise RuntimeError("os troféus não foram calculados ou desenhados")
         window = MainWindow(services, store, paths)
         steps["window"] = {"pages": len(window.page_keys)}
         window.close()

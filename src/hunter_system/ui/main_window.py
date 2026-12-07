@@ -116,6 +116,7 @@ from hunter_system.ui.pages.backup_page import BackupPage
 from hunter_system.ui.pages.catalog_page import CatalogPage
 from hunter_system.ui.pages.character_page import CharacterPage
 from hunter_system.ui.pages.collection_page import CollectionPage, EventsPage
+from hunter_system.ui.pages.trophies_page import TrophiesPage
 from hunter_system.ui.pages.dashboard import DashboardPage
 from hunter_system.ui.pages.disciplines_page import DisciplinesPage
 from hunter_system.ui.pages.history_page import HistoryPage
@@ -147,7 +148,7 @@ log = logging.getLogger(__name__)
 
 # Navegação agrupada (Fase 5): (grupo, [chaves de página]).
 NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("character", ("dashboard", "character", "collection", "notifications")),
+    ("character", ("dashboard", "character", "collection", "trophies", "notifications")),
     ("practice", ("missions", "dungeons", "events", "projects", "courses")),
     ("learning", ("skills", "tracks", "catalog", "reviews", "labs", "disciplines", "reevaluation", "ai")),
     ("system", ("history", "security", "backup", "settings")),
@@ -278,12 +279,14 @@ class MainWindow(QMainWindow):
         self.projects_page = ProjectsPage()
         self.courses_page = CoursesPage()
         self.collection_page = CollectionPage()
+        self.trophies_page = TrophiesPage()
         self.events_page = EventsPage()
         self.notifications_page = NotificationsPage()
         self.ai_page = AIPage()
         self.security_page = SecurityPage()
         widgets: dict[str, QWidget] = {
             "dashboard": self.dashboard, "character": self.character_page, "collection": self.collection_page,
+            "trophies": self.trophies_page,
             "notifications": self.notifications_page, "missions": self.missions_page,
             "dungeons": self.dungeons_page, "events": self.events_page, "projects": self.projects_page,
             "courses": self.courses_page, "skills": self.skills_page, "tracks": self.tracks_page,

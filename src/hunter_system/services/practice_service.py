@@ -38,7 +38,7 @@ from hunter_system.persistence import practice_repo as prepo
 from hunter_system.persistence import progression_repo as repo
 from hunter_system.persistence.db import transaction
 from hunter_system.persistence.gateway import DatabaseGateway
-from hunter_system.services import skill_states
+from hunter_system.services import skill_states, trophy_service
 from hunter_system.services.learning_service import stable_id
 from hunter_system.services.progression_service import (
     ActivityInput,
@@ -616,6 +616,9 @@ def _sync(conn: sqlite3.Connection, today: date) -> tuple[Notice, ...]:
 
         # 4. Coleção.
         notices += _grant_collection(conn, global_facts(conn, today))
+
+        # 5. Troféus por disciplina (não dão XP).
+        notices += [Notice("trophy", head, lines) for head, lines in trophy_service.grant(conn)]
     return tuple(notices)
 
 

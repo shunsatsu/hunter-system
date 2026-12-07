@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from hunter_system.content.trophies import topics_for
 from hunter_system.i18n import t
 from hunter_system.persistence.progression_repo import RewardRule
 from hunter_system.services.progression_service import BACKDATE_DAYS, ActivityInput, Catalog, CharacterOverview
@@ -61,6 +62,13 @@ class ActivityDialog(QDialog):
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         form.addRow(t("activity.discipline"), self.discipline)
+
+        self._codes = {d.id: d.code for d in catalog.disciplines}
+        self.topic = QComboBox()
+        self.topic.setToolTip(t("activity.topic_hint"))
+        form.addRow(t("activity.topic"), self.topic)
+        self.discipline.currentIndexChanged.connect(self._fill_topics)
+        self._fill_topics()
 
         self.title = QLineEdit()
         self.title.setMaxLength(200)
@@ -106,6 +114,14 @@ class ActivityDialog(QDialog):
         cancel.clicked.connect(self.reject)
         self.save_btn.clicked.connect(self._try_accept)
 
+    def _fill_topics(self) -> None:
+        self.topic.clear()
+        self.topic.addItem(t("activity.topic_none"), None)
+        _ok, discipline_id = self._discipline_id()
+        for key, name in topics_for(self._codes.get(discipline_id, "")) if discipline_id else ():
+            self.topic.addItem(name, key)
+        self.topic.setEnabled(self.topic.count() > 1)
+
     def select_discipline(self, discipline_id: int | None) -> None:
         self.discipline.setCurrentIndex(self.discipline.findData(discipline_id))
 
@@ -137,4 +153,5 @@ class ActivityDialog(QDialog):
             discipline_id=discipline_id,
             notes=self.notes.toPlainText(),
             duration_min=self.duration.value() or None,
+            topic=self.topic.currentData() if discipline_id is not None else None,
         )

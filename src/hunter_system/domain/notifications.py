@@ -40,6 +40,7 @@ KINDS: dict[str, KindDef] = {
     "boss_failed": KindDef("✖", "important", "danger"),
     "project_completed": KindDef("⚙", "important", "success"),
     "achievement_unlocked": KindDef("★", "normal", "gold"),
+    "trophy_unlocked": KindDef("✪", "normal", "gold"),
     "title_obtained": KindDef("♜", "normal", "accent_2"),
     "item_obtained": KindDef("◎", "low", "accent"),
     "event_available": KindDef("✺", "normal", "accent_2"),

@@ -359,7 +359,7 @@ def sound_for_kind(kind: str, priority: str) -> str | None:
         return "rank_up"
     if kind in ("mission_completed", "dungeon_cleared", "boss_cleared", "project_completed", "event_completed"):
         return "completed"
-    if kind in ("skill_unlocked", "skill_mastered", "achievement_unlocked", "title_obtained", "hidden_discovered"):
+    if kind in ("skill_unlocked", "skill_mastered", "achievement_unlocked", "trophy_unlocked", "title_obtained", "hidden_discovered"):
         return "badge"
     if kind in ("mission_unlocked", "event_available", "skill_available"):
         return "new_mission"

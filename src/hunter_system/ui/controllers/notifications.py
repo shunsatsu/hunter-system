@@ -29,6 +29,7 @@ NOTICE_KINDS = {
     "event": "event_available",
     "achievement": "achievement_unlocked",
     "title": "title_obtained",
+    "trophy": "trophy_unlocked",
 }
 
 

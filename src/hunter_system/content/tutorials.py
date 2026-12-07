@@ -67,6 +67,16 @@ TUTORIALS: dict[str, Tutorial] = {
         Step("Só cosmético",
              "Títulos e itens não dão XP nem atalhos de progressão. Nada aqui é comprado."),
     )),
+    "trophies": Tutorial("Troféus", (
+        Step("Troféus por domínio",
+             "Cada disciplina tem um troféu por tópico do guia, por laboratório, por habilidade dominada "
+             "(quando a disciplina tem árvore) e pelos níveis 5, 10 e 20. O Mestre exige todos os outros."),
+        Step("Como obter",
+             "Ao registrar uma atividade, escolha o Tópico do guia e informe a duração: ao somar 60 minutos "
+             "no tópico, o troféu dele é obtido. Os outros vêm dos laboratórios aprovados e do seu nível."),
+        Step("Sem XP",
+             "Troféus não dão XP nem atalhos. Uma vez obtido, o troféu não é retirado."),
+    )),
     "notifications": Tutorial("Notificações", (
         Step("Histórico",
              "Toda mensagem do Sistema fica guardada aqui. Nada é apagado; você só marca como lida."),

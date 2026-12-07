@@ -72,6 +72,7 @@ class ActivityInput:
     discipline_id: int | None = None
     notes: str = ""
     duration_min: int | None = None
+    topic: str | None = None  # chave do tópico do guia (content/trophies.topics_for)
 
 
 # ---------------------------------------------------------------------------- saídas
@@ -402,6 +403,11 @@ def award_activity(conn: sqlite3.Connection, data: ActivityInput, today: date, *
         discipline = repo.get_discipline(conn, data.discipline_id)
         if discipline is None:
             raise ProgressionError("Disciplina inexistente.")
+    if data.topic:
+        from hunter_system.content.trophies import topics_for  # conteúdo estático, import local
+
+        if discipline is None or data.topic not in {k for k, _ in topics_for(discipline.code)}:
+            raise ProgressionError("Tópico inválido para esta disciplina.")
 
     general_curve = repo.active_curve(conn, "general")
     discipline_curve = repo.active_curve(conn, "discipline")
@@ -418,7 +424,7 @@ def award_activity(conn: sqlite3.Connection, data: ActivityInput, today: date, *
         awarded = rule.xp
     capped = awarded < rule.xp
 
-    repo.insert_activity(
+    activity_id = repo.insert_activity(
         conn,
         activity_uuid=data.request_id,
         occurred_on=day,
@@ -431,6 +437,8 @@ def award_activity(conn: sqlite3.Connection, data: ActivityInput, today: date, *
         xp_awarded=awarded,
         capped=capped,
     )
+    if data.topic:
+        conn.execute("INSERT INTO activity_topic (activity_id, topic) VALUES (?, ?)", (activity_id, data.topic))
 
     gains: dict[str, int] = {}
     if awarded > 0:

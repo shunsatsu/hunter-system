@@ -80,6 +80,7 @@ class PracticeController(Controller):
         self.run(self.svc.projects(), self.w.projects_page.show_projects)
         self.run(self.svc.courses(), self.w.courses_page.show_courses)
         self.run(self.svc.collection(), self.w.collection_page.show_collection)
+        self.run(self.w.services.trophies.overview(), self.w.trophies_page.show_overview)
         self.run(self.svc.events(), self._on_events)
         self.run(self.svc.profile(), self.w._on_profile)
         self.run(self.svc.settings(), self.w.settings_page.set_practice)

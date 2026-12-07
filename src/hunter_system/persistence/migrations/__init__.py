@@ -8,6 +8,7 @@ from hunter_system.persistence.migrations import (
     m0005_notifications,
     m0006_ai,
     m0007_labs,
+    m0008_trophies,
 )
 from hunter_system.persistence.migrations.base import Migration
 
@@ -19,6 +20,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     m0005_notifications.MIGRATION,
     m0006_ai.MIGRATION,
     m0007_labs.MIGRATION,
+    m0008_trophies.MIGRATION,
 )
 
 __all__ = ["MIGRATIONS", "Migration"]

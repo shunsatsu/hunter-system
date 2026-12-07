@@ -75,6 +75,31 @@ A partir desta fase: **Rank C** exige pelo menos 1 Dungeon concluída; **Rank B*
 Espaços equipáveis: título, insígnia (insígnia ou emblema), moldura, tema. O título e a insígnia aparecem
 no Personagem; a moldura sublinha o nome. (O tema equipado passa a colorir a interface na Fase 5.)
 
+## Troféus (v0.7.0)
+
+Guia **Troféus** (grupo Personagem). Os troféus são gerados do conteúdo que vem com o app
+(`content/trophies.py`) — 1.072 no total, de 10 a 27 por disciplina:
+
+| Tipo | Metal | Como obter |
+|---|---|---|
+| Tópico do guia (5–8 por disciplina) | Bronze | somar **60 min** em atividades marcadas com o tópico (campo **Tópico do guia** ao registrar atividade; atividade sem duração conta 0 min; atividade estornada não conta) |
+| Laboratório (1–5 por disciplina) | Prata | ser aprovado no laboratório |
+| Habilidade (só Python, Linux, Redes, Git e SQL) | Ouro | a habilidade chegar a **dominada** |
+| Nível 5 / 10 / 20 da disciplina | Prata / Ouro / Platina | nível da disciplina pela curva de XP |
+| Mestre | Platina | todos os outros troféus da disciplina |
+
+Regras:
+- calculados do histórico real a cada sincronização (ao abrir o app e depois de cada ação); a interface nunca concede;
+- **não dão XP** nem atributos; uma vez obtido, o troféu não é retirado (`trophy_unlock` é append-only);
+- até 3 troféus de uma vez geram um aviso cada (`trophy_unlocked`, som "insígnia"); mais que isso vira **um** aviso
+  resumido (ex.: primeira abertura depois da atualização para quem já tinha progresso);
+- miniaturas desenhadas pelo app (`ui/trophy_art.py`): o símbolo original da disciplina (`content/discipline_icons.py`,
+  sem logotipos de marcas) vira o corpo do troféu; a apresentação muda por troféu e não se repete dentro da disciplina
+  enquanto houver apresentações livres (13 livres + coluna/raios/asas nos níveis + Mestre).
+
+Banco (migração 0008): `activity_topic` (tópico marcado numa atividade) e `trophy_unlock`, ambas append-only.
+Auditoria: `trophy.unlocked`.
+
 ## Configurações (no banco, auditadas)
 
 | Chave | Padrão | Valores |

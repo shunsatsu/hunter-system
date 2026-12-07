@@ -18,6 +18,7 @@ from hunter_system.services.progression_service import ProgressionService
 from hunter_system.services.reevaluation_service import ReevaluationService
 from hunter_system.services.security_service import SecurityService
 from hunter_system.services.system_service import SystemService
+from hunter_system.services.trophy_service import TrophyService
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,7 @@ class Services:
     ai: AIService
     security: SecurityService
     labs: LabService
+    trophies: TrophyService
 
 
 def build_services(
@@ -52,4 +54,5 @@ def build_services(
         ai=ai,
         security=SecurityService(paths, gateway, ai),
         labs=LabService(gateway),
+        trophies=TrophyService(gateway),
     )
