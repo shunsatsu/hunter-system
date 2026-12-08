@@ -110,7 +110,7 @@ de terceiros, nada copiado de anime.
 - **Fundo animado** (Configurações → Aparência): **Veios** (linhas ramificadas com pulsos de luz) ou
   **Descargas** (a energia salta trechos dos fios e às vezes pula para um fio vizinho). As linhas são
   desenhadas uma vez em três camadas; a cada quadro só as camadas derivam e os brilhos são desenhados.
-- **Painéis chanfrados** com o nome da tela no topo (sem colchetes desde a v0.7.0) e **contorno animado**: Luz girando (padrão),
+- **Painéis chanfrados** com o nome da tela no topo (sem colchetes desde a v0.7.1) e **contorno animado**: Luz girando (padrão),
   Respiração, Corrente contínua ou Holograma. Os diálogos ganham a mesma moldura automaticamente.
 - **Cor do Sistema**: verde, vermelho, azul (padrão), roxo, rosa ou **Personalizada (RGB)**. A paleta
   inteira (brilho, linhas, painéis) é derivada dessa cor. Os temas da coleção não mudam mais a cor do app.

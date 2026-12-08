@@ -98,7 +98,7 @@ def test_appearance_and_sound_settings_roundtrip(window: MainWindow, app_paths, 
 
 
 def test_titles_have_no_brackets() -> None:
-    """v0.7.0: nenhum título do Sistema usa colchetes; avisos antigos aparecem sem eles no histórico."""
+    """v0.7.1: nenhum título do Sistema usa colchetes; avisos antigos aparecem sem eles no histórico."""
     from hunter_system.i18n.pt_BR import MESSAGES
     from hunter_system.ui.pages.notifications_page import plain_title
 

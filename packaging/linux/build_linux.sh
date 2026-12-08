@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera o pacote Linux do SYSTEM (desde a v0.7.0).
+# Gera o pacote Linux do SYSTEM (desde a v0.7.1).
 #
 # Uso (no Linux ou no Ubuntu do WSL, na pasta do projeto, com o .venv criado):
 #   bash packaging/linux/build_linux.sh            # roda os testes antes

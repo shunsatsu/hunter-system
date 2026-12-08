@@ -15,7 +15,7 @@ from hunter_system.ui.theme import current_tokens
 
 
 def plain_title(title: str) -> str:
-    """Avisos antigos (antes da v0.7.0) foram gravados como "[ TÍTULO ]": mostra sem os colchetes."""
+    """Avisos antigos (antes da v0.7.1) foram gravados como "[ TÍTULO ]": mostra sem os colchetes."""
     text = title.strip()
     if text.startswith("[") and text.endswith("]"):
         return text[1:-1].strip()

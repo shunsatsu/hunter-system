@@ -5,7 +5,7 @@
 | Item | Como |
 |---|---|
 | Pacote | PyInstaller **onedir**, sem console (`packaging/SYSTEM.spec`) → `dist\SYSTEM\SYSTEM.exe` (~106 MB) |
-| Ícone e versão | Um único desenho, `packaging/logo.py` (logo "J4", v0.7.0), gera tudo via `packaging/make_icon.py`: `system.ico` (instalador, .exe, janela e barra de tarefas no Windows), `system.icns` (macOS) e `system.png` (Linux). AppUserModelID `HunterSystem.SYSTEM` no processo e nos atalhos, para a barra de tarefas mostrar o logo. Metadados de versão do Windows gerados do `__version__` |
+| Ícone e versão | Um único desenho, `packaging/logo.py` (logo "J4", v0.7.1), gera tudo via `packaging/make_icon.py`: `system.ico` (instalador, .exe, janela e barra de tarefas no Windows), `system.icns` (macOS) e `system.png` (Linux). AppUserModelID `HunterSystem.SYSTEM` no processo e nos atalhos, para a barra de tarefas mostrar o logo. Metadados de versão do Windows gerados do `__version__` |
 | Release | `packaging/build.ps1` → `dist\release\SYSTEM-<versão>-win64.zip` + `.sha256` |
 | Instalação | `install.ps1` (por usuário, sem administrador) — ou o instalador Inno Setup, quando compilado |
 | Desinstalação | `uninstall.ps1` (ou "Aplicativos instalados", no caso do Inno Setup) |
@@ -80,7 +80,7 @@ para o Windows PowerShell 5.1 ler os acentos corretamente.
 2. Copie o zip para o Sandbox, extraia e rode `install.ps1`.
 3. Abra pelo Menu Iniciar, conclua o Despertar, crie um backup, feche e abra de novo.
 
-## Linux (v0.7.0)
+## Linux (v0.7.1)
 
 | Item | Como |
 |---|---|

@@ -1,4 +1,4 @@
-"""Desenho oficial do logo do SYSTEM (opção "J4", aprovada na v0.7.0).
+"""Desenho oficial do logo do SYSTEM (opção "J4", aprovada na v0.7.1).
 
 Anel completo de luz, anel de placas com luz vazando pelas emendas, rachaduras de energia
 e o losango brilhante no centro — nas cores do app (acento #4cc3ff sobre o azul-marinho
