@@ -57,6 +57,19 @@ def set_current_tokens(tk: Tokens) -> None:
     _current = tk
 
 
+_scale = 1.0
+
+
+def ui_scale() -> float:
+    """Escala da interface (zoom): 1.0 = 100%. Widgets desenhados à mão multiplicam seus tamanhos por ela."""
+    return _scale
+
+
+def set_ui_scale(value: float) -> None:
+    global _scale
+    _scale = max(0.5, min(2.0, value))
+
+
 def rgba(hex_color: str, alpha: float) -> str:
     """'#22d3ee' → 'rgba(34, 211, 238, 0.18)' (usado para realces derivados do acento)."""
     h = hex_color.lstrip("#")
@@ -225,4 +238,22 @@ QPushButton#swatch {{ border: 2px solid transparent; padding: 0; }}
 QPushButton#swatch:checked {{ border: 2px solid #ffffff; }}
 QPushButton#choice {{ text-align: left; padding: 8px 12px; }}
 QPushButton#choice:checked {{ border: 1px solid {tk.accent}; background: {rgba(tk.accent, 0.20)}; color: #ffffff; }}
+QWidget#rpgBody, QWidget#pageInner, QWidget#attributeRow, QWidget#questRow, QWidget#gateRow {{ background: transparent; }}
+QLabel#rpgSection {{ font-family: {hf}; color: {tk.accent}; font-size: {px(12)}; font-weight: 600; letter-spacing: 4px; margin-top: 12px; margin-bottom: 2px; }}
+QLabel#windowHeading {{ font-family: {hf}; letter-spacing: 1px; font-size: {px(15)}; margin-bottom: 4px; }}
+QLabel#statusKey {{ font-family: {hf}; color: {tk.text_muted}; font-size: {px(12)}; letter-spacing: 2px; }}
+QLabel#statusName {{ font-family: {hf}; color: #ffffff; font-size: {px(20)}; letter-spacing: 1px; }}
+QLabel#statusTitle {{ font-family: {hf}; color: {tk.gold}; font-size: {px(15)}; letter-spacing: 1px; }}
+QLabel#statusValue {{ font-family: {hf}; font-size: {px(15)}; letter-spacing: 1px; }}
+QLabel#attrName {{ font-size: {px(14)}; }}
+QLabel#attrDelta {{ color: {tk.success}; font-size: {px(11)}; }}
+QLabel#questTitle {{ font-size: {px(14)}; }}
+QLabel#questTitleDone {{ font-size: {px(14)}; color: {tk.text_muted}; }}
+QLabel#questCount {{ font-family: {hf}; color: {tk.ice}; font-size: {px(14)}; }}
+QLabel#questCountDone {{ font-family: {hf}; color: {tk.success}; font-size: {px(14)}; }}
+QLabel#rewardTag {{ font-family: {hf}; color: {tk.gold}; font-size: {px(12)}; letter-spacing: 1px; border: 1px solid {tk.border}; padding: 4px 10px; }}
+QLabel#gateTitle {{ font-size: {px(14)}; }}
+QLabel#gateSubtitle {{ font-size: {px(11)}; color: {tk.text_muted}; }}
+QPushButton#gateGo {{ font-size: {px(12)}; letter-spacing: 2px; color: {tk.accent}; border: 1px solid {tk.accent}; background: transparent; padding: 5px 12px; }}
+QPushButton#gateGo:hover {{ color: #ffffff; background: {rgba(tk.accent, 0.18)}; }}
 """

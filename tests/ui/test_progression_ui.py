@@ -52,9 +52,11 @@ def test_awakening_flow(window: MainWindow, qtbot, monkeypatch: pytest.MonkeyPat
     qtbot.waitUntil(lambda: "rank_up" in messages.kinds, timeout=5000)
     page = window.character_page
     assert page.content.isVisible() or not page.content.isHidden()
-    assert page.name.text() == "Kael"
-    assert page.rank.text() == "RANK E"
-    assert page.level.text() == "Nível 1"
+    assert page.status.name_value.text() == "KAEL"
+    assert page.rank_value() == "E"
+    assert page.level_value() == 1
+    # v0.8.0: o Painel mostra a mesma janela STATUS
+    assert window.dashboard.status.rank_hex.rank() == "E"
     assert page.attribute_value("knowledge") == "10"
     qtbot.waitUntil(lambda: "E" in window.reevaluation_page.current.text(), timeout=5000)
 
@@ -78,7 +80,7 @@ def test_register_activity_and_reverse(window: MainWindow, qtbot, monkeypatch: p
     assert "Nível 1 → 2" in lines
 
     qtbot.waitUntil(lambda: window.history_page.activities.rowCount() == 1, timeout=5000)
-    qtbot.waitUntil(lambda: window.character_page.level.text() == "Nível 2", timeout=5000)
+    qtbot.waitUntil(lambda: window.character_page.level_value() == 2, timeout=5000)
     assert window.character_page.attribute_value("technical") == "11"  # 10 + √2
 
     window.history_page.activities.selectRow(0)
@@ -87,7 +89,7 @@ def test_register_activity_and_reverse(window: MainWindow, qtbot, monkeypatch: p
     with qtbot.waitSignal(window.reversal_finished, timeout=10_000):
         window.history_page.reverse_btn.click()
     assert messages.last[0] == "ATIVIDADE ESTORNADA"
-    qtbot.waitUntil(lambda: window.character_page.level.text() == "Nível 1", timeout=5000)
+    qtbot.waitUntil(lambda: window.character_page.level_value() == 1, timeout=5000)
     qtbot.waitUntil(lambda: window.history_page.ledger.rowCount() == 2, timeout=5000)
     status = window.history_page.activities.item(0, 5).text()
     assert status.startswith("Estornada")

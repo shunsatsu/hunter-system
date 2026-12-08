@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
 
 from hunter_system.bootstrap.logging_setup import LOG_FILE_NAME
 from hunter_system.bootstrap.paths import AppPaths
-from hunter_system.bootstrap.settings import Settings, SettingsStore
+from hunter_system.bootstrap.settings import FONT_SCALE_MAX, FONT_SCALE_MIN, Settings, SettingsStore
 from hunter_system.errors import DatabaseCorruptError, HunterError
 from hunter_system.content.tutorials import Tutorial, tutorial_for
 from hunter_system.i18n import t
@@ -141,7 +141,8 @@ from hunter_system.ui.chrome import (
     install_dialog_chrome,
     start_resize,
 )
-from hunter_system.ui.theme import build_qss, current_tokens, set_current_tokens, tokens_for_settings
+from hunter_system.ui.theme import build_qss, current_tokens, set_current_tokens, set_ui_scale, tokens_for_settings
+from hunter_system.ui.widgets.rpg import rescale
 from hunter_system.ui.widgets.notifications import Motion, Presentation, SystemOverlay, ToastHost, typing_ticks
 
 log = logging.getLogger(__name__)
@@ -153,6 +154,7 @@ NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("learning", ("skills", "tracks", "catalog", "reviews", "labs", "disciplines", "reevaluation", "ai")),
     ("system", ("history", "security", "backup", "settings")),
 )
+BARE_PAGES = frozenset({"dashboard", "character"})
 
 
 class InterfaceSounds(QObject):
@@ -172,6 +174,28 @@ class InterfaceSounds(QObject):
                 self._play("click")
         elif kind == QEvent.Type.Wheel and isinstance(obj, QWidget) and not obj.isWindow():
             self._play("scroll")
+        return False
+
+
+class ZoomFilter(QObject):
+    """Ctrl + roda do mouse em qualquer ponto da janela → aumenta/diminui a escala da interface."""
+
+    def __init__(self, window: QWidget, zoom) -> None:  # noqa: ANN001
+        super().__init__(window)
+        self._window = window
+        self._zoom = zoom
+        self._acc = 0
+
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
+        if (event.type() == QEvent.Type.Wheel and isinstance(obj, QWidget)
+                and event.modifiers() & Qt.KeyboardModifier.ControlModifier and obj.window() is self._window):
+            self._acc += event.angleDelta().y()
+            while abs(self._acc) >= 120:
+                step = 1 if self._acc > 0 else -1
+                self._acc -= 120 * step
+                self._zoom(step)
+            event.accept()
+            return True
         return False
 
 
@@ -212,6 +236,8 @@ class MainWindow(QMainWindow):
         app = QApplication.instance()
         if app is not None:
             app.installEventFilter(self._interface_sounds)
+            self._zoom_filter = ZoomFilter(self, self.zoom)
+            app.installEventFilter(self._zoom_filter)
 
         self.setWindowTitle(t("app.title"))
         # v0.6.0: janela sem a moldura do Windows; a barra de título é desenhada pelo app.
@@ -326,6 +352,9 @@ class MainWindow(QMainWindow):
         self.reevaluation = ReevaluationController(self)
         self.practice = PracticeController(self)
         self.labs = LabsController(self)
+        # Portais do Painel: ENTRAR abre o laboratório direto ou a dungeon na página dela
+        self.dashboard.lab_requested.connect(self.labs.start)
+        self.dashboard.mission_requested.connect(self._open_dungeon)
         self.notifications = NotificationController(self)
         self.ai = AIController(self)
         self.ai_page.configure_requested.connect(self.ai.configure)
@@ -381,6 +410,10 @@ class MainWindow(QMainWindow):
                 return
         raise KeyError(key)
 
+    def _open_dungeon(self, key: str) -> None:
+        self.show_page("dungeons")
+        self.dungeons_page.select_key(key)
+
     def current_page_key(self) -> str:
         return self.page_keys[self.stack.currentIndex()]
 
@@ -391,6 +424,8 @@ class MainWindow(QMainWindow):
         widget = self.stack.widget(self.page_keys.index(key))
         self.stack.setCurrentWidget(widget)
         self.frame.set_title(t(f"nav.{key}"))
+        # v0.8.0: Painel e Personagem desenham as próprias janelas do Sistema (modelo A3)
+        self.frame.set_bare(key in BARE_PAGES)
         if key == "notifications" and self._ready:
             self.notifications.refresh()
         self._maybe_tutorial(key)
@@ -417,6 +452,9 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("F5"), self, activated=self.refresh)
         QShortcut(QKeySequence("F1"), self, activated=lambda: self.show_tutorial())
         QShortcut(QKeySequence("Escape"), self, activated=self.overlay.dismiss)
+        # v0.8.0: zoom da interface
+        for seq, step in (("Ctrl+=", 1), ("Ctrl++", 1), ("Ctrl+-", -1), ("Ctrl+0", 0)):
+            QShortcut(QKeySequence(seq), self, activated=lambda s=step: self.zoom(s))
 
     def _motion(self) -> Motion:
         s = self._store.current
@@ -435,6 +473,7 @@ class MainWindow(QMainWindow):
     def _on_profile(self, profile) -> None:  # noqa: ANN001 — Profile (Fase 4)
         # v0.6.0: a cor do app vem só das Configurações (temas da coleção não mudam mais a cor).
         self.character_page.show_profile(profile)
+        self.dashboard.show_profile(profile)
 
     # ------------------------------------------------------------ janela sem moldura
     def changeEvent(self, event) -> None:  # noqa: ANN001, N802
@@ -493,6 +532,7 @@ class MainWindow(QMainWindow):
         app = QApplication.instance()
         if app is not None:
             app.removeEventFilter(self._interface_sounds)
+            app.removeEventFilter(self._zoom_filter)
         super().closeEvent(event)
 
     def start(self) -> None:
@@ -600,6 +640,23 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError) as exc:
             log.warning("Não foi possível salvar o estado dos tutoriais: %s", exc)
 
+    # ---------------------------------------------------------- zoom (v0.8.0)
+    def zoom(self, step: int) -> int:
+        """step +1/-1: ±10% na escala da interface; 0 volta a 100%. Salva e aplica na hora."""
+        current = self._store.current
+        value = 100 if step == 0 else current.font_scale + 10 * step
+        value = max(FONT_SCALE_MIN, min(FONT_SCALE_MAX, value))
+        if value != current.font_scale:
+            settings = replace(current, font_scale=value)
+            try:
+                self._store.save(settings)
+            except (OSError, ValueError) as exc:
+                log.warning("Não foi possível salvar a escala da interface: %s", exc)
+            self._apply_visual_settings(settings)
+            self.settings_page.font_scale.setValue(value)
+        self.statusBar().showMessage(t("zoom.changed", value=value), 2500)
+        return value
+
     # ---------------------------------------------------------- configurações
     def save_settings(self, settings: Settings) -> None:
         # a lista de tutoriais já vistos não aparece no formulário: mantém a atual
@@ -621,7 +678,12 @@ class MainWindow(QMainWindow):
         animate = settings.animations_enabled and not settings.reduce_effects
         self.character_page.animate = animate
         self.background.configure(settings.background, tokens, animate)
-        self.frame.configure(settings.border_style, settings.animations_enabled, settings.reduce_effects)
+        set_ui_scale(settings.font_scale / 100)
+        for frame in self.findChildren(SystemFrame):  # moldura principal + janelas RPG das páginas
+            frame.configure(settings.border_style, settings.animations_enabled, settings.reduce_effects)
+            frame.updateGeometry()
+        rescale(self)
+        self.dashboard.rescaled()
         if self.dialog_chrome is not None:
             self.dialog_chrome.configure(settings.border_style, settings.animations_enabled, settings.reduce_effects)
         self.update()

@@ -43,6 +43,8 @@ Código: `domain/notifications.py`, `persistence/migrations/m0005_notifications.
 | F5 | Recarregar os dados |
 | Esc | Fechar a mensagem central |
 | F1 | Tutorial da tela aberta |
+| Ctrl + roda do mouse, Ctrl+= / Ctrl+- | Aumentar / diminuir a escala da interface (zoom, de 10 em 10%) |
+| Ctrl+0 | Escala da interface em 100% |
 
 ## Configurações novas (`settings.json`)
 
@@ -148,10 +150,29 @@ misturada (som + batidas alinhadas às letras) entra no mesmo ponto, sem recome�
 `digitar.wav`, `clique.wav` ou `rolagem.wav`. Cada arquivo encontrado substitui o som padrão; arquivos
 inválidos são ignorados (fica o padrão). Os arquivos ficam só no seu computador.
 
-## Painel
+## Painel (v0.8.0)
 
-O Painel mostra o dia num relance: nível e rank (com XP de hoje), diárias concluídas, revisões pendentes,
-evento ativo e notificações não lidas; abaixo, o estado do Sistema (banco, integridade, auditoria, backups).
+O Painel segue o modelo A3 aprovado (`design/v0.6.0/A3/A3-status.png`), com janelas do Sistema soltas
+(sem a moldura grande por fora) e títulos **sem colchetes**:
+
+- **STATUS** — hexágono do rank, nível grande com brilho, NOME / TÍTULO (equipado) / FOCO (disciplina com
+  mais XP), barra de XP; **atributos** com ícone de traço próprio e sigla (INT, CON, LÓG, RES, DIS, ADA, TÉC),
+  valor e o ganho de hoje em verde (+1); **equipados**: título, insígnia, moldura e tema.
+- **MISSÃO DIÁRIA** — cada diária com [feito/total] (verde quando concluída), recompensas e a sequência de
+  dias seguidos com atividade. Não concluir não tira nada.
+- **PORTAIS** — laboratórios com revisão vencida (ENTRAR abre o laboratório) e dungeons/boss em andamento,
+  disponíveis ou bloqueadas (com o requisito); o círculo mostra o rank pela dificuldade (E ciano, D verde,
+  C ouro, B laranja, A vermelho).
+- **SISTEMA** — o resumo de hoje, o estado do banco (integridade, auditoria, backups) e os eventos recentes.
+
+Em janelas estreitas (ou com zoom alto) as janelas ficam numa coluna só, com rolagem. A página **Personagem**
+usa a mesma janela STATUS, com os totais de XP, e uma janela de Objetivos.
+
+### Zoom da interface (v0.8.0)
+
+"Escala da interface (zoom)" nas Configurações (70% a 170%), ou Ctrl + roda do mouse / Ctrl+= / Ctrl+- /
+Ctrl+0 em qualquer tela. Muda na hora e fica salvo. Textos seguem o QSS; os desenhos (hexágono, nível,
+ícones, portais) recalculam o tamanho.
 
 ## Limites conhecidos
 

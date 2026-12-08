@@ -76,10 +76,10 @@ class PracticeController(Controller):
         # A sincronização vem primeiro na fila do banco: diárias, descobertas, eventos e conquistas.
         self.run(self.svc.sync(), self._announce)
         self.run(self.svc.missions("missions"), self._on_missions)
-        self.run(self.svc.missions("dungeons"), self.w.dungeons_page.show_missions)
+        self.run(self.svc.missions("dungeons"), self._on_dungeons)
         self.run(self.svc.projects(), self.w.projects_page.show_projects)
         self.run(self.svc.courses(), self.w.courses_page.show_courses)
-        self.run(self.svc.collection(), self.w.collection_page.show_collection)
+        self.run(self.svc.collection(), self._on_collection)
         self.run(self.w.services.trophies.overview(), self.w.trophies_page.show_overview)
         self.run(self.svc.events(), self._on_events)
         self.run(self.svc.profile(), self.w._on_profile)
@@ -88,6 +88,15 @@ class PracticeController(Controller):
     def _on_missions(self, views) -> None:  # noqa: ANN001
         self.w.missions_page.show_missions(views)
         self.w.dashboard.show_missions(views)
+
+    def _on_dungeons(self, views) -> None:  # noqa: ANN001
+        self.w.dungeons_page.show_missions(views)
+        self.w.dashboard.show_dungeons(views)
+
+    def _on_collection(self, collection) -> None:  # noqa: ANN001
+        self.w.collection_page.show_collection(collection)
+        self.w.character_page.show_collection(collection)
+        self.w.dashboard.show_collection(collection)
 
     def _on_events(self, overview) -> None:  # noqa: ANN001
         self.w.events_page.show_events(overview)

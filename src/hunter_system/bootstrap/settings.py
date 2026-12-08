@@ -29,7 +29,7 @@ RETENTION_MIN = 1
 RETENTION_MAX = 100
 NOTIFICATION_MODES = ("all", "important", "silent")
 TOAST_MIN, TOAST_MAX = 2, 15
-FONT_SCALE_MIN, FONT_SCALE_MAX = 90, 140
+FONT_SCALE_MIN, FONT_SCALE_MAX = 70, 170  # v0.8.0: escala da interface (zoom)
 VOLUME_MIN, VOLUME_MAX = 0, 100
 # v0.6.0: aparência
 BACKGROUNDS = ("veias", "descargas")
@@ -89,7 +89,7 @@ class Settings:
         if not TOAST_MIN <= self.toast_seconds <= TOAST_MAX:
             found["toast_seconds"] = f"A duração dos avisos deve ficar entre {TOAST_MIN} e {TOAST_MAX} segundos."
         if not FONT_SCALE_MIN <= self.font_scale <= FONT_SCALE_MAX:
-            found["font_scale"] = f"O tamanho da fonte deve ficar entre {FONT_SCALE_MIN}% e {FONT_SCALE_MAX}%."
+            found["font_scale"] = f"A escala da interface deve ficar entre {FONT_SCALE_MIN}% e {FONT_SCALE_MAX}%."
         if not VOLUME_MIN <= self.sound_volume <= VOLUME_MAX:
             found["sound_volume"] = f"O volume deve ficar entre {VOLUME_MIN}% e {VOLUME_MAX}%."
         if self.background not in BACKGROUNDS:

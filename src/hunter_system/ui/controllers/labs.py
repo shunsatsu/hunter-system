@@ -33,6 +33,7 @@ class LabsController(Controller):
     def _on_overview(self, overview: LabOverview) -> None:
         self.w.labs_page.show_overview(overview, self.svc.today())
         self.w.set_labs_due(overview.due)
+        self.w.dashboard.show_labs(overview)
 
     def start(self, key: str) -> None:
         lab = lab_by_key(key)

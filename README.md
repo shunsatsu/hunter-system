@@ -4,6 +4,8 @@ Aplicativo desktop pessoal (Windows 11) de desenvolvimento em Tecnologia da Info
 
 **Estado atual:** Fase 8 — Distribuição (todas as fases do plano concluídas).
 
+**Versão 0.8.0:** **identidade de RPG de volta** — o Painel e o Personagem voltam ao modelo A3 aprovado: janela **STATUS** (hexágono do rank, nível em destaque, nome/título/foco, barra de XP, atributos com ícone e sigla e o ganho de hoje, espaços de equipamento), **MISSÃO DIÁRIA** (com [feito/total], recompensas e sequência de dias) e **PORTAIS** (laboratórios vencidos e dungeons com o círculo do rank e botão ENTRAR). **Zoom da interface**: Ctrl + roda do mouse, Ctrl + = / Ctrl + - e Ctrl + 0, ou "Escala da interface" nas Configurações (70% a 170%). O instalador avisa o Windows para recarregar o ícone dos atalhos. Veja [docs/visual.md](docs/visual.md#painel-v080).
+
 **Versão 0.7.1:** **logo novo** — o mesmo desenho no instalador, no programa, na janela e na miniatura da barra de tarefas; títulos de telas e avisos **sem colchetes**; e **versão para Linux** (pacote `.tar.gz` com instalador sem sudo). Veja [docs/distribution.md](docs/distribution.md#linux-v071).
 
 **Versão 0.7.0:** guia **Troféus** — 1.072 troféus ligados ao que você domina em cada uma das 81 disciplinas: um por **tópico do guia de estudo** (60 min de atividades marcadas com o tópico), um por **laboratório** aprovado, um por **habilidade dominada** (nas disciplinas com árvore) e os marcos de **nível 5, 10 e 20** e **Mestre**. Cada troféu tem miniatura própria: o símbolo da disciplina esculpido, numa apresentação diferente (pedestal, redoma, portal, cristal, asas...), com o metal do nível. Troféu não dá XP. Veja [docs/practice.md](docs/practice.md#troféus-v070).

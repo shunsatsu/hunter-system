@@ -423,8 +423,17 @@ class SystemFrame(QWidget):
         self._t = 0.0
         self._scan: QRectF | None = None
         self._seed = (id(self) % 1000) / 100
+        self._bare = False  # v0.8.0: sem painel nem título (a página desenha as próprias janelas)
         self.set_title(title)
         clock().subscribe(self, self._active)
+
+    def set_bare(self, bare: bool) -> None:
+        if bare == self._bare:
+            return
+        self._bare = bare
+        self.title.setVisible(not bare)
+        self._layout_content()
+        self.update()
 
     def set_title(self, title: str) -> None:
         self.title.setText(title.upper() if title else "")
@@ -435,12 +444,15 @@ class SystemFrame(QWidget):
         clock().wake()
 
     def _active(self) -> bool:
-        return self._animate and not self._reduce and _on_screen(self)
+        return self._animate and not self._reduce and not self._bare and _on_screen(self)
 
-    def resizeEvent(self, event) -> None:  # noqa: ANN001, N802
+    def _layout_content(self) -> None:
         r = self.rect()
         self.title.setGeometry(0, 6, r.width(), self.HEADER - 10)
-        self.content.setGeometry(r.adjusted(16, self.HEADER + 8, -16, -14))
+        self.content.setGeometry(r if self._bare else r.adjusted(16, self.HEADER + 8, -16, -14))
+
+    def resizeEvent(self, event) -> None:  # noqa: ANN001, N802
+        self._layout_content()
         super().resizeEvent(event)
 
     def showEvent(self, event) -> None:  # noqa: ANN001, N802
@@ -467,6 +479,8 @@ class SystemFrame(QWidget):
         return QRectF(r.left(), y, r.width(), 70)
 
     def paintEvent(self, event) -> None:  # noqa: ANN001, N802
+        if self._bare:
+            return
         tk = current_tokens()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)

@@ -237,7 +237,7 @@ def test_reevaluation_exam_grants_rank_d(awakened: MainWindow, qtbot, monkeypatc
     assert "RANK OBTIDO: D" in summary
     qtbot.waitUntil(lambda: page.history.rowCount() == 1, timeout=5000)
     assert page.history.item(0, 4).text() == "Aprovado"
-    qtbot.waitUntil(lambda: window.character_page.rank.text() == "RANK D", timeout=5000)
+    qtbot.waitUntil(lambda: window.character_page.rank_value() == "D", timeout=5000)
 
 
 def test_discipline_detail(awakened: MainWindow, qtbot, monkeypatch) -> None:

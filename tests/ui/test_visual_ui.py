@@ -148,7 +148,8 @@ def test_accent_comes_from_settings_not_from_profile_theme(window: MainWindow) -
     from hunter_system.ui.theme import current_tokens
 
     window._on_profile(Profile("Aprendiz", None, None, "#f59e0b"))
-    assert "Título: Aprendiz" in window.character_page.profile.text()
+    assert window.character_page.title_text() == "Aprendiz"
+    assert window.dashboard.status.title_value.text() == "Aprendiz"
     assert current_tokens().accent != "#f59e0b"
     window.save_settings(replace(window._store.current, accent_color="custom", custom_color="#f59e0b"))
     assert current_tokens().accent == "#f59e0b"

@@ -194,7 +194,7 @@ def test_collection_equip_title(awakened: MainWindow, qtbot) -> None:
     assert page.equip_title_btn.isEnabled()
     assert _act(awakened, qtbot, page.equip_title_btn.click) == [True]
     qtbot.waitUntil(lambda: page._data.loadout.get("title") == page._data.titles[row].code, timeout=5000)
-    qtbot.waitUntil(lambda: "Título" in awakened.character_page.profile.text(), timeout=5000)
+    qtbot.waitUntil(lambda: awakened.character_page.title_text() == page._data.titles[row].name, timeout=5000)
     assert _act(awakened, qtbot, page.unequip_title_btn.click) == [True]
     qtbot.waitUntil(lambda: not page._data.loadout.get("title"), timeout=5000)
 

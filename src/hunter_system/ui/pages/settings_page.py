@@ -119,6 +119,7 @@ class SettingsPage(QWidget):
         self.font_scale.setRange(FONT_SCALE_MIN, FONT_SCALE_MAX)
         self.font_scale.setSingleStep(10)
         self.font_scale.setSuffix("%")
+        self.font_scale.setToolTip(t("settings.font_scale_tip"))
         font_row.addWidget(self.font_scale)
         font_row.addStretch(1)
         layout.addLayout(font_row)

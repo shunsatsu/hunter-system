@@ -99,6 +99,10 @@ class CharacterOverview:
     xp_today: int
     today: date
     awakening_count: int
+    # v0.8.0 (janela STATUS): ganho de hoje no valor exibido, sequência de dias e foco atual
+    gains_today: dict[str, int] = field(default_factory=dict)
+    streak: int = 0
+    focus: str | None = None
 
 
 @dataclass(frozen=True)
@@ -249,7 +253,57 @@ class ProgressionService:
             xp_today=repo.manual_xp_on_day(conn, today.isoformat()),
             today=today,
             awakening_count=repo.session_count(conn),
+            gains_today=_gains_today(conn, points, today),
+            streak=_streak(conn, today),
+            focus=_focus(conn),
         )
+
+
+def _gains_today(conn: sqlite3.Connection, points: dict[str, int], today: date) -> dict[str, int]:
+    """Quanto o valor EXIBIDO de cada atributo subiu hoje (dia local); só ganhos positivos."""
+    since = (datetime.combine(today, datetime.min.time()) - timedelta(days=2)).isoformat()
+    earned: dict[str, int] = {}
+    for attribute, pts, created in conn.execute(
+        "SELECT attribute, points, created_at FROM attribute_ledger WHERE created_at >= ?", (since,)
+    ):
+        try:
+            day = datetime.fromisoformat(created).astimezone().date()
+        except ValueError:
+            continue
+        if day == today:
+            earned[attribute] = earned.get(attribute, 0) + int(pts)
+    if not earned:
+        return {}
+    before = {code: points.get(code, 0) - earned.get(code, 0) for code in attrs.POINT_ATTRIBUTES}
+    now_v, before_v = attrs.attribute_values(points), attrs.attribute_values(before)
+    return {code: now_v[code] - before_v[code] for code in now_v if now_v[code] > before_v[code]}
+
+
+def _streak(conn: sqlite3.Connection, today: date) -> int:
+    """Dias seguidos com atividade que rendeu XP, terminando hoje (ou ontem, se hoje ainda não houve)."""
+    days = {
+        r[0]
+        for r in conn.execute(
+            "SELECT DISTINCT occurred_on FROM activity WHERE reversed_at IS NULL AND xp_awarded > 0 "
+            "AND occurred_on <= ?",
+            (today.isoformat(),),
+        )
+    }
+    day = today if today.isoformat() in days else today - timedelta(days=1)
+    count = 0
+    while day.isoformat() in days:
+        count += 1
+        day -= timedelta(days=1)
+    return count
+
+
+def _focus(conn: sqlite3.Connection) -> str | None:
+    """Disciplina com mais XP acumulado (o "foco" mostrado na janela STATUS)."""
+    row = conn.execute(
+        "SELECT d.name FROM xp_ledger x JOIN discipline d ON d.id = x.discipline_id "
+        "GROUP BY x.discipline_id HAVING SUM(x.amount) > 0 ORDER BY SUM(x.amount) DESC, d.name LIMIT 1"
+    ).fetchone()
+    return row[0] if row else None
 
 
 # ---------------------------------------------------------------------------- casos de uso
