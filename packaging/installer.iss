@@ -27,6 +27,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputBaseFilename=SYSTEM-{#AppVersion}-setup
 SetupIconFile=system.ico
+; Avisa o Explorer ao terminar: atalhos e barra de tarefas recarregam o ícone (sem isso o Windows
+; pode continuar mostrando o ícone antigo do cache depois de uma atualização).
+ChangesAssociations=yes
 UninstallDisplayIcon={app}\SYSTEM.exe
 Compression=lzma2
 SolidCompression=yes
