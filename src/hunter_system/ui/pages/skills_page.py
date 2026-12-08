@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
-    QSplitter,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
@@ -20,7 +19,8 @@ from hunter_system.domain.skills import SkillState
 from hunter_system.i18n import t
 from hunter_system.services.learning_service import SkillDetail, SkillDisciplines, SkillTree
 from hunter_system.ui.formatting import format_day
-from hunter_system.ui.pages.common import fit_columns, make_table, page_header
+from hunter_system.ui.pages.common import fit_columns, make_table
+from hunter_system.ui.widgets.rpg import RpgWindow, bare_page, section_label
 from hunter_system.ui.widgets.skill_tree import SkillTreeView, state_color
 
 
@@ -36,10 +36,8 @@ class SkillsPage(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        root = QVBoxLayout(self)
-        root.setContentsMargins(32, 28, 32, 20)
-        root.setSpacing(10)
-        page_header(root, t("skills.title"), t("skills.subtitle"))
+        root = bare_page(self)  # v0.8.0: janelas ÁRVORE DE HABILIDADES + HABILIDADE (modelo aprovado)
+        tree_win = RpgWindow(t("skills.tree_window"))
 
         top = QHBoxLayout()
         top.addWidget(QLabel(t("skills.discipline")))
@@ -53,31 +51,32 @@ class SkillsPage(QWidget):
             objectName="muted",
         )
         legend.setTextFormat(Qt.TextFormat.RichText)
-        top.addWidget(legend)
         top.addStretch(1)
         self.new_skill_btn = QPushButton(t("skills.new"))
         top.addWidget(self.new_skill_btn)
-        root.addLayout(top)
-
-        split = QSplitter(Qt.Orientation.Horizontal)
-        split.setChildrenCollapsible(False)
+        tree_win.body.addLayout(top)
         self.tree = SkillTreeView()
         self.tree.setMinimumWidth(380)
-        split.addWidget(self.tree)
+        tree_win.body.addWidget(self.tree, 1)
+        tree_win.body.addWidget(legend)
+        root.addWidget(tree_win, 3)
 
-        detail = QFrame(objectName="panel")
-        detail.setMinimumWidth(460)
+        detail_win = RpgWindow(t("skills.detail_window"))
+        detail_win.setMinimumWidth(460)
+        detail = QWidget(objectName="rpgBody")
+        detail_win.body.addWidget(detail, 1)
         outer = QVBoxLayout(detail)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        inner = QWidget()
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget(objectName="pageInner")
         d = QVBoxLayout(inner)
-        d.setContentsMargins(18, 14, 18, 14)
+        d.setContentsMargins(2, 2, 8, 2)
         d.setSpacing(6)
-        self.name = QLabel(t("skills.pick"), objectName="levelLabel")
+        self.name = QLabel(t("skills.pick"), objectName="detailTitle")
         self.name.setWordWrap(True)
-        self.state = QLabel(objectName="systemLine")
+        self.state = QLabel(objectName="detailState")
         self.meta = QLabel(objectName="muted")
         self.meta.setWordWrap(True)
         self.description = QLabel()
@@ -91,7 +90,7 @@ class SkillsPage(QWidget):
         self.challenge.setWordWrap(True)
         for w in (self.name, self.state, self.meta, self.description, self.prereqs, self.next_step, self.challenge):
             d.addWidget(w)
-        d.addWidget(QLabel(t("skills.evidences"), objectName="sectionTitle"))
+        d.addWidget(section_label(t("skills.evidences")))
         self.evidences = make_table([t(f"skills.ev.col.{c}") for c in ("date", "kind", "status", "description")])
         self.evidences.setMinimumHeight(150)
         d.addWidget(self.evidences)
@@ -103,27 +102,26 @@ class SkillsPage(QWidget):
         outer.addWidget(scroll, 1)
 
         actions = QVBoxLayout()
-        actions.setContentsMargins(18, 6, 18, 14)
+        actions.setContentsMargins(0, 8, 0, 0)
         row1 = QHBoxLayout()
         self.study_btn = QPushButton(t("skills.study"), objectName="primary")
         self.evidence_btn = QPushButton(t("skills.add_evidence"))
         self.quiz_btn = QPushButton(t("skills.quiz"))
         row1.addWidget(self.study_btn)
         row1.addWidget(self.evidence_btn)
-        row1.addWidget(self.quiz_btn)
         row2 = QHBoxLayout()
         self.reverse_btn = QPushButton(t("skills.reverse_evidence"))
         self.question_btn = QPushButton(t("skills.add_question"))
-        row2.addWidget(self.reverse_btn)
+        row2.addWidget(self.quiz_btn)
         row2.addWidget(self.question_btn)
+        row3 = QHBoxLayout()
+        row3.addWidget(self.reverse_btn)
+        row3.addStretch(1)
         actions.addLayout(row1)
         actions.addLayout(row2)
+        actions.addLayout(row3)
         outer.addLayout(actions)
-        split.addWidget(detail)
-        split.setStretchFactor(0, 1)
-        split.setStretchFactor(1, 1)
-        split.setSizes([520, 500])
-        root.addWidget(split, 1)
+        root.addWidget(detail_win, 2)
 
         self._detail: SkillDetail | None = None
         self._set_actions_enabled(False)
@@ -170,7 +168,9 @@ class SkillsPage(QWidget):
         v = detail.view
         s = v.skill
         self.name.setText(s.name + (t("skills.custom") if s.is_custom else ""))
-        self.state.setText(t("skills.state_line", state=t(f"skill.state.{v.state.code}"), level=v.max_evidence_level))
+        self.state.setText(t("skills.state_line", state=t(f"skill.state.{v.state.code}"),
+                             level=v.max_evidence_level))
+        self.state.setStyleSheet(f"color: {state_color(v.state)};")
         self.meta.setText(t("skills.meta", discipline=s.discipline_name, category=s.category,
                             difficulty="★" * s.difficulty, questions=v.question_count))
         self.description.setText(s.description or t("skills.no_description"))

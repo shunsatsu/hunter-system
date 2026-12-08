@@ -9,15 +9,14 @@ from __future__ import annotations
 
 from html import escape
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
-    QFrame,
     QHBoxLayout,
     QLabel,
+    QListView,
     QListWidget,
     QListWidgetItem,
     QPushButton,
-    QSplitter,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -27,9 +26,29 @@ from hunter_system.content.practice_seed import ITEMS
 from hunter_system.i18n import t
 from hunter_system.services.practice_service import MissionDetail, MissionView
 from hunter_system.ui.formatting import format_datetime, format_size
-from hunter_system.ui.pages.common import page_header
+from hunter_system.ui.widgets.rpg import (
+    Chips,
+    GateCircle,
+    RewardTag,
+    RpgWindow,
+    StagePath,
+    bare_page,
+    clear_layout,
+    section_label,
+)
+from hunter_system.ui.widgets.rpg_delegates import (
+    DATA_ROLE,
+    DungeonCardDelegate,
+    MissionRowDelegate,
+    mission_rank,
+)
 
 _ITEM_NAMES = {i.code: i.name for i in ITEMS}
+
+# filtros em chips: chave → estados/tipos que entram
+MISSION_FILTERS = ("all", "daily", "main", "side", "special")
+DUNGEON_FILTERS = ("open", "locked", "done", "all")
+OPEN_STATES = ("available", "accepted", "in_progress")
 
 
 def mission_line(v: MissionView) -> str:
@@ -37,7 +56,21 @@ def mission_line(v: MissionView) -> str:
              state=t(f"mission.state.{v.state}"))
 
 
+def passes(group: str, key: str, v: MissionView) -> bool:
+    """A missão aparece no filtro escolhido?"""
+    if key == "all":
+        return True
+    if group == "dungeons":
+        return {"open": v.state in OPEN_STATES, "locked": v.state == "locked",
+                "done": v.state == "completed"}.get(key, True)
+    if key == "special":
+        return v.template.kind in ("special", "hidden")
+    return v.template.kind == key
+
+
 class MissionsPage(QWidget):
+    """v0.8.0: janelas do Sistema — lista (linhas ou cartões de portal) + detalhe (modelo aprovado)."""
+
     mission_selected = Signal(str)  # chave
     accept_requested = Signal(str)
     complete_requested = Signal(str)
@@ -49,56 +82,84 @@ class MissionsPage(QWidget):
     def __init__(self, group: str) -> None:
         super().__init__()
         self.group = group
-        root = QVBoxLayout(self)
-        root.setContentsMargins(32, 28, 32, 20)
-        root.setSpacing(10)
-        page_header(root, t(f"{group}.title"), t(f"{group}.subtitle"))
+        dungeons = group == "dungeons"
+        root = bare_page(self)
 
+        # lista ----------------------------------------------------------------
+        filters = DUNGEON_FILTERS if dungeons else MISSION_FILTERS
+        self.chips = Chips([(k, t(f"{group}.filter.{k}")) for k in filters])
         top = QHBoxLayout()
         self.summary = QLabel(objectName="muted")
         top.addWidget(self.summary)
         top.addStretch(1)
         self.new_btn = QPushButton(t("missions.new"))
-        self.new_btn.setVisible(group == "missions")
+        self.new_btn.setVisible(not dungeons)
         top.addWidget(self.new_btn)
-        root.addLayout(top)
+        self.list = QListWidget(objectName="rpgList")
+        self.list.setMouseTracking(True)
+        self.list.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
+        if dungeons:
+            self.list.setViewMode(QListView.ViewMode.IconMode)
+            self.list.setResizeMode(QListView.ResizeMode.Adjust)
+            self.list.setMovement(QListView.Movement.Static)
+            self.list.setUniformItemSizes(True)
+            self.list.setItemDelegate(DungeonCardDelegate(self.list))
+        else:
+            self.list.setItemDelegate(MissionRowDelegate(self.list))
+        self.list.setMinimumWidth(360)
+        left = RpgWindow(t(f"{group}.window"))
+        left.body.addWidget(self.chips)
+        left.body.addLayout(top)
+        left.body.addWidget(self.list, 1)
+        root.addWidget(left, 3)
 
-        split = QSplitter(Qt.Orientation.Horizontal)
-        split.setChildrenCollapsible(False)
-        self.list = QListWidget(objectName="plainList")
-        self.list.setMinimumWidth(320)
-        split.addWidget(self.list)
-
-        detail = QFrame(objectName="panel")
-        detail.setMinimumWidth(440)
-        d = QVBoxLayout(detail)
-        d.setContentsMargins(18, 14, 18, 14)
-        d.setSpacing(6)
-        self.title = QLabel(t("missions.pick"), objectName="levelLabel")
+        # detalhe --------------------------------------------------------------
+        right = RpgWindow(t(f"{group}.detail_window"))
+        right.setMinimumWidth(400)
+        d = right.body
+        head = QHBoxLayout()
+        head.setSpacing(14)
+        self.rank_circle = GateCircle("E")
+        self.rank_circle.setVisible(False)
+        head.addWidget(self.rank_circle)
+        titles = QVBoxLayout()
+        titles.setSpacing(2)
+        self.title = QLabel(t("missions.pick"), objectName="detailTitle")
         self.title.setWordWrap(True)
-        self.state = QLabel(objectName="systemLine")
-        self.body = QTextBrowser()
+        self.state = QLabel(objectName="detailState")
+        self.state.setWordWrap(True)
+        titles.addWidget(self.title)
+        titles.addWidget(self.state)
+        head.addLayout(titles, 1)
+        d.addLayout(head)
+        self.path = StagePath()
+        self.path.setVisible(False)
+        d.addWidget(self.path)
+        self.steps_label = section_label(t("missions.steps"))
+        self.steps = QListWidget(objectName="stepList")
+        self.steps.setMaximumHeight(170)
+        d.addWidget(self.steps_label)
+        d.addWidget(self.steps)
+        self.rewards_label = section_label(t("missions.rewards"))
+        self.rewards = QHBoxLayout()
+        self.rewards.setSpacing(8)
+        d.addWidget(self.rewards_label)
+        d.addLayout(self.rewards)
+        self.body = QTextBrowser(objectName="detailBody")
         self.body.setOpenExternalLinks(False)
-        self.steps_label = QLabel(t("missions.steps"), objectName="sectionTitle")
-        self.steps = QListWidget(objectName="plainList")
-        self.steps.setMaximumHeight(150)
+        d.addWidget(self.body, 1)
         buttons = QHBoxLayout()
-        self.accept_btn = QPushButton(t("missions.accept"), objectName="primary")
-        self.complete_btn = QPushButton(t("missions.complete"), objectName="primary")
-        self.cancel_btn = QPushButton(t("missions.cancel"))
-        self.archive_btn = QPushButton(t("missions.archive"))
-        for b in (self.cancel_btn, self.archive_btn):
-            buttons.addWidget(b)
-        buttons.addStretch(1)
+        self.accept_btn = QPushButton(t("missions.accept").upper(), objectName="primary")
+        self.complete_btn = QPushButton(t("missions.complete").upper(), objectName="primary")
+        self.cancel_btn = QPushButton(t("missions.cancel").upper())
+        self.archive_btn = QPushButton(t("missions.archive").upper())
         buttons.addWidget(self.accept_btn)
         buttons.addWidget(self.complete_btn)
-        for w in (self.title, self.state, self.body, self.steps_label, self.steps):
-            d.addWidget(w, 1 if w is self.body else 0)
+        buttons.addWidget(self.cancel_btn)
+        buttons.addWidget(self.archive_btn)
+        buttons.addStretch(1)
         d.addLayout(buttons)
-        split.addWidget(detail)
-        split.setStretchFactor(0, 2)
-        split.setStretchFactor(1, 3)
-        root.addWidget(split, 1)
+        root.addWidget(right, 2)
 
         self._views: list[MissionView] = []
         self._detail: MissionDetail | None = None
@@ -106,6 +167,7 @@ class MissionsPage(QWidget):
         self._clear_detail()
         self.list.currentRowChanged.connect(self._on_row)
         self.steps.itemChanged.connect(self._on_step)
+        self.chips.changed.connect(lambda _k: self._apply_filter())
         self.new_btn.clicked.connect(self.new_requested)
         self.accept_btn.clicked.connect(lambda: self._emit(self.accept_requested))
         self.complete_btn.clicked.connect(lambda: self._emit(self.complete_requested))
@@ -117,35 +179,67 @@ class MissionsPage(QWidget):
     def current_key(self) -> str | None:
         return self._detail.view.key if self._detail else None
 
+    def rescaled(self) -> None:
+        if self.group == "dungeons":
+            self.list.setGridSize(DungeonCardDelegate.card_size())
+        self.list.doItemsLayout()
+
     def show_missions(self, views: list[MissionView]) -> None:
         keep = self.current_key
         self._views = views
         self.list.blockSignals(True)
         self.list.clear()
+        if self.group == "dungeons":
+            self.list.setGridSize(DungeonCardDelegate.card_size())
         open_count = 0
         for v in views:
             item = QListWidgetItem(mission_line(v))
+            item.setData(DATA_ROLE, v)
             item.setToolTip(mission_line(v) + "\n" + v.template.description)
-            if v.state in ("completed", "expired", "cancelled", "locked"):
-                item.setForeground(Qt.GlobalColor.gray)
-            if v.state in ("accepted", "in_progress"):
+            if self.group == "dungeons":
+                item.setSizeHint(QSize(DungeonCardDelegate.card_size()))
+            if v.state in OPEN_STATES[1:]:
                 open_count += 1
             self.list.addItem(item)
         self.list.blockSignals(False)
         self.summary.setText(t("missions.summary", total=len(views), open=open_count))
+        counts = {k: sum(passes(self.group, k, v) for v in views) for k in self.chips.buttons}
+        for k, n in counts.items():
+            self.chips.set_label(k, f"{t(f'{self.group}.filter.{k}')} ({n})")
+        if counts.get(self.chips.current(), 0) == 0 and self.chips.current() != "all":
+            self.chips.set_current("all")  # nada nesse filtro: mostra tudo em vez de uma lista vazia
+        self._apply_filter(select=False)
         # A chave muda de "tpl:<id>" para o uuid quando a missão é aceita: procura pelos dois.
         index = next((i for i, v in enumerate(views) if v.key == keep), -1)
         if index < 0 and self._detail is not None:
             tid = self._detail.view.template.id
             index = next((i for i, v in enumerate(views) if v.template.id == tid and v.state != "archived"), -1)
+        if index < 0 and keep is None:
+            index = next((i for i in range(len(views)) if not self.list.isRowHidden(i)), -1)
         if index >= 0:
+            self._reveal(index)
             self.list.setCurrentRow(index)  # dispara o recarregamento do detalhe
         else:
             self._clear_detail()
 
+    def _apply_filter(self, select: bool = True) -> None:  # noqa: ARG002
+        key = self.chips.current()
+        for i, v in enumerate(self._views):
+            self.list.setRowHidden(i, not passes(self.group, key, v))
+
+    def _reveal(self, index: int) -> None:
+        """Se a linha estiver escondida pelo filtro, volta para "Todas"."""
+        if self.list.isRowHidden(index):
+            self.chips.set_current("all")
+            self._apply_filter()
+
+    def visible_keys(self) -> list[str]:
+        return [v.key for i, v in enumerate(self._views) if not self.list.isRowHidden(i)]
+
     def select_key(self, key: str) -> bool:
         for i, v in enumerate(self._views):
             if v.key == key:
+                self._reveal(i)
                 self.list.setCurrentRow(i)
                 return True
         return False
@@ -163,6 +257,21 @@ class MissionsPage(QWidget):
         self.title.setText(tpl.title)
         self.state.setText(t("missions.state_line", kind=t(f"mission.kind.{tpl.kind}"),
                              state=t(f"mission.state.{v.state}"), difficulty="★" * tpl.difficulty))
+        dungeon = self.group == "dungeons"
+        self.rank_circle.rank = mission_rank(v)
+        self.rank_circle.setVisible(dungeon)
+        self.rank_circle.update()
+        done_steps = v.mission.steps_done if v.mission else frozenset()
+        if v.state == "completed":
+            done_steps = frozenset(range(len(tpl.steps)))
+        self.path.set_stages(len(tpl.steps) if dungeon else 0, done_steps, boss=tpl.kind == "boss")
+        clear_layout(self.rewards)
+        tags = [t("missions.reward_xp", xp=v.reward_xp)] if v.reward_xp else []
+        tags += [_ITEM_NAMES.get(c, c) for c in v.reward_items]
+        for tag in tags:
+            self.rewards.addWidget(RewardTag(tag))
+        self.rewards.addStretch(1)
+        self.rewards_label.setVisible(bool(tags))
         self.body.setHtml(self._html(detail))
         self._filling = True
         self.steps.clear()
@@ -211,9 +320,6 @@ class MissionsPage(QWidget):
                     else t("missions.daily_check"), v.criteria)
         section(t("missions.resources"), tpl.resources)
         para(t("missions.completion"), tpl.completion)
-        rewards = [t("missions.reward_xp", xp=v.reward_xp)]
-        rewards += [t("missions.reward_item", name=_ITEM_NAMES.get(c, c)) for c in v.reward_items]
-        section(t("missions.rewards"), rewards)
         m = v.mission
         if m is not None and m.discovered_reason:
             para(t("missions.discovered"), m.discovered_reason)
@@ -244,6 +350,10 @@ class MissionsPage(QWidget):
         self.steps.clear()
         self.steps_label.hide()
         self.steps.hide()
+        self.rank_circle.hide()
+        self.path.set_stages(0, frozenset())
+        clear_layout(self.rewards)
+        self.rewards_label.hide()
         for b in (self.accept_btn, self.complete_btn, self.cancel_btn, self.archive_btn):
             b.hide()
 

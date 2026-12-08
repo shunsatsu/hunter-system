@@ -154,7 +154,7 @@ NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("learning", ("skills", "tracks", "catalog", "reviews", "labs", "disciplines", "reevaluation", "ai")),
     ("system", ("history", "security", "backup", "settings")),
 )
-BARE_PAGES = frozenset({"dashboard", "character"})
+BARE_PAGES = frozenset({"dashboard", "character", "missions", "dungeons", "skills", "labs", "trophies"})
 
 
 class InterfaceSounds(QObject):
@@ -684,6 +684,8 @@ class MainWindow(QMainWindow):
             frame.updateGeometry()
         rescale(self)
         self.dashboard.rescaled()
+        for page in (self.missions_page, self.dungeons_page):
+            page.rescaled()
         if self.dialog_chrome is not None:
             self.dialog_chrome.configure(settings.border_style, settings.animations_enabled, settings.reduce_effects)
         self.update()

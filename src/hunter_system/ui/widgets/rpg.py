@@ -503,3 +503,160 @@ def rescale(root: QWidget) -> None:
             w.update()
     for row in root.findChildren(AttributeRow):
         row.delta.setMinimumWidth(s(30))
+
+
+# ------------------------------------------------------------------ v0.8.0 — peças das outras telas
+def paint_rank_circle(p: QPainter, rect: QRectF, rank: str, dim: bool = False) -> None:
+    """Círculo do rank (o mesmo dos portais), para listas e cartões desenhados por delegados."""
+    color = QColor(rank_color(rank))
+    if dim:
+        color.setAlphaF(0.55)
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    for grow, a in ((rect.width() * 0.08, 0.12), (rect.width() * 0.04, 0.25)):
+        p.setBrush(_alpha(color, a * color.alphaF()))
+        p.drawEllipse(rect.adjusted(-grow, -grow, grow, grow))
+    p.setBrush(_alpha(color, 0.10))
+    p.setPen(QPen(color, max(1.5, rect.width() / 19)))
+    p.drawEllipse(rect)
+    p.setPen(QColor(255, 255, 255, 140 if dim else 255))
+    f = QFont(HEADING)
+    f.setPixelSize(max(8, round(rect.height() * 0.42)))
+    p.setFont(f)
+    p.drawText(rect, Qt.AlignmentFlag.AlignCenter, rank)
+    p.restore()
+
+
+def paint_chip(p: QPainter, rect: QRectF, text: str, color: str | QColor, filled: float = 0.0) -> None:
+    """Etiqueta com contorno (DIÁRIA, REVISÃO VENCIDA…)."""
+    c = QColor(color)
+    p.save()
+    p.setPen(QPen(c, 1))
+    p.setBrush(_alpha(c, filled) if filled else Qt.BrushStyle.NoBrush)
+    p.drawRect(rect.adjusted(0.5, 0.5, -0.5, -0.5))
+    f = QFont(HEADING)
+    f.setPixelSize(s(10.5))
+    f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, s(1.5))
+    p.setFont(f)
+    p.drawText(rect, Qt.AlignmentFlag.AlignCenter, p.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight,
+                                                                           int(rect.width() - 4)))
+    p.restore()
+
+
+class Chips(QWidget):
+    """Filtros em "chips": botões exclusivos; `changed` emite a chave escolhida."""
+
+    changed = Signal(str)
+
+    def __init__(self, options: list[tuple[str, str]], parent: QWidget | None = None) -> None:
+        super().__init__(parent, objectName="chips")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 4)
+        row.setSpacing(8)
+        self.buttons: dict[str, QPushButton] = {}
+        for key, label in options:
+            b = QPushButton(label, objectName="chip")
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _c=False, k=key: self.set_current(k, emit=True))
+            row.addWidget(b)
+            self.buttons[key] = b
+        row.addStretch(1)
+        self._current = options[0][0] if options else ""
+        self.set_current(self._current)
+
+    def current(self) -> str:
+        return self._current
+
+    def set_current(self, key: str, emit: bool = False) -> None:
+        if key not in self.buttons:
+            return
+        self._current = key
+        for k, b in self.buttons.items():
+            b.setChecked(k == key)
+        if emit:
+            self.changed.emit(key)
+
+    def set_label(self, key: str, label: str) -> None:
+        if key in self.buttons:
+            self.buttons[key].setText(label)
+
+
+class StagePath(QWidget):
+    """Caminho de etapas da dungeon: ①—②—③—(④)—★ (verde = feita, destaque = atual, vermelho = chefe)."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent, objectName="stagePath")
+        self._total = 0
+        self._done: frozenset[int] = frozenset()
+        self._boss = False
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def set_stages(self, total: int, done: frozenset[int] | set[int], boss: bool = True) -> None:
+        self._total, self._done, self._boss = total, frozenset(done), boss
+        self.setVisible(total > 0)
+        self.update()
+
+    def stages(self) -> tuple[int, int]:
+        return len(self._done), self._total
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return QSize(s(300), s(52))
+
+    def paintEvent(self, event) -> None:  # noqa: ANN001, N802, ARG002
+        if self._total <= 0:
+            return
+        tk = current_tokens()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        n = self._total + (1 if self._boss else 0)
+        d = s(34)
+        y = self.height() / 2
+        span = max(1.0, self.width() - d - s(8))
+        xs = [s(4) + d / 2 + span * i / max(1, n - 1) for i in range(n)]
+        current = next((i for i in range(self._total) if i not in self._done), None)
+        for i in range(n - 1):
+            ok = i in self._done and (i + 1 in self._done or i + 1 == current)
+            p.setPen(QPen(QColor(tk.success if ok else tk.border), 2))
+            p.drawLine(QPointF(xs[i] + d / 2, y), QPointF(xs[i + 1] - d / 2, y))
+        for i, x in enumerate(xs):
+            boss = self._boss and i == n - 1
+            size = d * (1.2 if boss else 1)
+            r = QRectF(x - size / 2, y - size / 2, size, size)
+            if boss:
+                color, text = QColor(tk.danger), "★"
+            elif i in self._done:
+                color, text = QColor(tk.success), str(i + 1)
+            elif i == current:
+                color, text = QColor(tk.accent), str(i + 1)
+            else:
+                color, text = QColor(tk.border), str(i + 1)
+            lit = boss or i in self._done or i == current
+            p.setPen(Qt.PenStyle.NoPen)
+            if lit:
+                p.setBrush(_alpha(color, 0.18))
+                p.drawEllipse(r.adjusted(-s(4), -s(4), s(4), s(4)))
+            p.setBrush(QColor(0, 0, 0, 110))
+            p.setPen(QPen(color, 2))
+            p.drawEllipse(r)
+            p.setPen(QColor("#ffffff") if i == current else color)
+            p.setFont(heading_font(13))
+            p.drawText(r, Qt.AlignmentFlag.AlignCenter, text)
+        p.end()
+
+
+def window_with(title: str, *widgets: QWidget, stretch_last: bool = True) -> RpgWindow:
+    """Janela RPG contendo os widgets dados (o último estica)."""
+    win = RpgWindow(title)
+    for i, w in enumerate(widgets):
+        win.body.addWidget(w, 1 if stretch_last and i == len(widgets) - 1 else 0)
+    return win
+
+
+def bare_page(widget: QWidget) -> QHBoxLayout:
+    """Raiz de uma página sem moldura externa: janelas lado a lado (como no modelo)."""
+    root = QHBoxLayout(widget)
+    root.setContentsMargins(18, 14, 18, 14)
+    root.setSpacing(20)
+    return root

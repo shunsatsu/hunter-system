@@ -168,6 +168,22 @@ O Painel segue o modelo A3 aprovado (`design/v0.6.0/A3/A3-status.png`), com jane
 Em janelas estreitas (ou com zoom alto) as janelas ficam numa coluna só, com rolagem. A página **Personagem**
 usa a mesma janela STATUS, com os totais de XP, e uma janela de Objetivos.
 
+### Outras telas (v0.8.0)
+
+Seguem os modelos aprovados (`design/v0.8.0/telas/`), sem a moldura externa e com filtros em "chips":
+
+- **Missões** — linhas com etiqueta colorida por tipo (diária, principal, secundária, especial), [feito/total]
+  e XP; o detalhe tem as etapas marcáveis e as recompensas em etiquetas.
+- **Dungeons** — portais em cartões (círculo do rank pela dificuldade, barra de etapas ou "bloqueada"); o
+  detalhe mostra o caminho de etapas até o chefe (★).
+- **Habilidades** — árvore de hexágonos de cima para baixo; linhas verdes quando o pré-requisito já foi liberado.
+- **Laboratórios** — círculo do rank (pelo tempo estimado), situação colorida (novo, revisão vencida, aprovado,
+  reprovado) e a janela Revisões com os próximos 7 dias.
+- **Troféus** — contagem por nível (bronze, prata, ouro, platina), grade da disciplina e o troféu escolhido
+  em destaque, com o progresso na disciplina.
+
+As listas continuam sendo as mesmas por baixo (teclado, seleção e atalhos iguais); só o desenho mudou.
+
 ### Zoom da interface (v0.8.0)
 
 "Escala da interface (zoom)" nas Configurações (70% a 170%), ou Ctrl + roda do mouse / Ctrl+= / Ctrl+- /

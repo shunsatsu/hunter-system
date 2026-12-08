@@ -50,10 +50,10 @@ def test_dashboard_is_rpg_windows_without_brackets(window: MainWindow, qtbot, mo
     titles = [w.title.text() for w in window.findChildren(RpgWindow)]
     assert "STATUS" in titles and "MISSÃO DIÁRIA" in titles and "PORTAIS" in titles
     assert not any("[" in x or "]" in x for x in titles)
-    # Painel e Personagem não têm a moldura grande por fora; as outras páginas têm
+    # telas redesenhadas não têm a moldura grande por fora; as outras páginas têm
     window.show_page("dashboard")
     assert window.frame._bare
-    window.show_page("missions")
+    window.show_page("events")
     assert not window.frame._bare
 
 

@@ -255,5 +255,26 @@ QLabel#rewardTag {{ font-family: {hf}; color: {tk.gold}; font-size: {px(12)}; le
 QLabel#gateTitle {{ font-size: {px(14)}; }}
 QLabel#gateSubtitle {{ font-size: {px(11)}; color: {tk.text_muted}; }}
 QPushButton#gateGo {{ font-size: {px(12)}; letter-spacing: 2px; color: {tk.accent}; border: 1px solid {tk.accent}; background: transparent; padding: 5px 12px; }}
+QPushButton#chip {{ font-size: {px(12)}; letter-spacing: 1px; color: {tk.text_muted}; border: 1px solid {tk.border}; background: transparent; padding: 4px 12px; }}
+QPushButton#chip:hover {{ color: {tk.ice}; border-color: {tk.accent}; }}
+QPushButton#chip:checked {{ color: #ffffff; border-color: {tk.accent}; background: {rgba(tk.accent, 0.15)}; }}
+QListWidget#rpgList {{ background: transparent; border: none; outline: 0; }}
+QListWidget#rpgList::item {{ background: transparent; border: none; }}
+QListWidget#stepList {{ background: transparent; border: none; outline: 0; }}
+QListWidget#stepList::item {{ padding: 5px 2px; border-bottom: 1px solid {rgba(tk.accent, 0.08)}; }}
+QListWidget#stepList::indicator {{ width: 15px; height: 15px; border: 1px solid {tk.accent}; background: transparent; }}
+QListWidget#stepList::indicator:checked {{ border-color: {tk.success}; background: {rgba(tk.success, 0.35)}; }}
+QLabel#detailTitle {{ font-family: {hf}; color: #ffffff; font-size: {px(22)}; letter-spacing: 1px; }}
+QLabel#detailState {{ font-family: {hf}; color: {tk.text_muted}; font-size: {px(11.5)}; letter-spacing: 1px; }}
+QTextBrowser#detailBody {{ background: transparent; border: none; padding: 0; }}
+QTableWidget#rpgTable {{ background: transparent; border: none; selection-background-color: {rgba(tk.accent, 0.18)}; }}
+QTableWidget#rpgTable::item {{ border-bottom: 1px solid {rgba(tk.accent, 0.10)}; padding: 0 6px; }}
+QLabel#dayBox {{ border: 1px solid {tk.border}; padding: 6px 2px; color: {tk.text_muted}; }}
+QLabel#dayBox[hot="true"] {{ border-color: {tk.gold}; color: {tk.gold}; }}
+QLabel#tierBox {{ border: 1px solid {tk.border}; padding: 8px 4px; color: {tk.text_muted}; font-family: {hf}; font-size: {px(11)}; }}
+QLabel#trophyTier {{ font-family: {hf}; color: {tk.gold}; font-size: {px(12)}; letter-spacing: 3px; }}
+QListWidget#trophyGrid {{ background: transparent; border: none; outline: 0; }}
+QListWidget#trophyGrid::item {{ border: 1px solid {tk.border}; background: {rgba(tk.accent, 0.04)}; margin: 3px; }}
+QListWidget#trophyGrid::item:selected {{ border-color: {tk.gold}; background: {rgba(tk.gold, 0.10)}; color: #ffffff; }}
 QPushButton#gateGo:hover {{ color: #ffffff; background: {rgba(tk.accent, 0.18)}; }}
 """
