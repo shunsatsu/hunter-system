@@ -44,8 +44,8 @@ Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; Flags: un
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\SYSTEM"; Filename: "{app}\SYSTEM.exe"
-Name: "{userdesktop}\SYSTEM"; Filename: "{app}\SYSTEM.exe"; Tasks: desktopicon
+Name: "{userprograms}\SYSTEM"; Filename: "{app}\SYSTEM.exe"; AppUserModelID: "HunterSystem.SYSTEM"
+Name: "{userdesktop}\SYSTEM"; Filename: "{app}\SYSTEM.exe"; Tasks: desktopicon; AppUserModelID: "HunterSystem.SYSTEM"
 
 [Run]
 Filename: "{app}\SYSTEM.exe"; Description: "Abrir o SYSTEM"; Flags: nowait postinstall skipifsilent

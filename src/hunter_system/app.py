@@ -17,10 +17,30 @@ from hunter_system.bootstrap.settings import SettingsStore
 from hunter_system.i18n import t
 from hunter_system.persistence.gateway import DatabaseGateway
 from hunter_system.services.container import build_services
+from hunter_system.ui.gc_guard import MainThreadGC
 from hunter_system.ui.main_window import MainWindow
 from hunter_system.ui.theme import ASSETS_DIR, build_qss
 
 log = logging.getLogger("hunter_system")
+
+
+APP_USER_MODEL_ID = "HunterSystem.SYSTEM"
+
+
+def _set_windows_app_id() -> None:
+    """No Windows, a barra de tarefas agrupa a janela pelo "AppUserModelID" do processo.
+
+    Sem ele, rodando pelo Python (fora do .exe), a miniatura mostra o ícone do python.exe
+    em vez do logo do SYSTEM. Em outros sistemas não faz nada.
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+    except (AttributeError, OSError):  # pragma: no cover — Windows muito antigo
+        log.debug("AppUserModelID indisponível")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,11 +51,17 @@ def main(argv: list[str] | None = None) -> int:
         from hunter_system.selftest import run_self_test
 
         return run_self_test(Path(args[2]))
+    _set_windows_app_id()
     app = QApplication(args)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     app.setOrganizationName("HunterSystem")
-    app.setWindowIcon(QIcon(str(ASSETS_DIR / "system.ico")))
+    # Linux: liga a janela ao atalho hunter-system.desktop (ícone certo na barra/dock).
+    app.setDesktopFileName("hunter-system")
+    # Mesmo desenho do instalador e do .exe (packaging/make_icon.py): .ico no Windows, .png nos outros.
+    app.setWindowIcon(QIcon(str(ASSETS_DIR / ("system.ico" if sys.platform == "win32" else "system.png"))))
+    # Antes de qualquer thread de trabalho existir: o GC só roda na thread da interface.
+    gc_guard = MainThreadGC(parent=app)
 
     try:
         paths = resolve_paths()
@@ -78,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         services.ai.shutdown()
         gateway.shutdown()
+        gc_guard.stop()
         lock.unlock()
         log.info("Encerrado")
     return code

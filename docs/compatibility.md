@@ -32,6 +32,17 @@ Lista completa e fixada: [`requirements-dev.lock.txt`](../requirements-dev.lock.
 O executável foi rodado com `PATH` sem nenhuma pasta de Python e sem `PYTHONHOME`/`PYTHONPATH`/`VIRTUAL_ENV`. Tamanho do `onedir`: ~104 MB, 210 arquivos.
 Plugins Qt incluídos: generic, iconengines, imageformats, networkinformation, platforms, styles, tls.
 
+## Linux (Ubuntu 26.04 no WSL2) — 2026-12-07
+
+Teste extra, fora do alvo oficial (o SYSTEM é feito para Windows): clone limpo do
+GitHub, Python 3.14.4 do Ubuntu, PySide6 6.12.1, janela aberta pelo WSLg.
+
+- Revelou um travamento real: o GC do Python destruía objetos do Qt na thread do
+  banco → falha de segmentação. Corrigido com `ui/gc_guard.py` (ver `architecture.md`).
+- O app só inicia no Linux com `HUNTER_SYSTEM_HOME` definida: o caminho padrão usa
+  `%LOCALAPPDATA%`, que não existe lá. Pelo mesmo motivo `test_tests_never_point_at_real_data`
+  falha no Linux, e 4 testes de instalação são pulados (só Windows).
+
 ## O que AINDA NÃO foi validado
 
 - **Máquina limpa sem Python instalado.** O teste acima esconde o Python do `PATH`, mas o Python continua instalado no disco. O Windows Sandbox **não está habilitado** nesta máquina (`WindowsSandbox.exe` ausente). Habilitá-lo exige alterar um recurso do Windows (ação sua, com reinício). Pendência para a Fase 8 ou antes, se você quiser.

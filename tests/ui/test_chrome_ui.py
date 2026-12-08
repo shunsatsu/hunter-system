@@ -18,7 +18,7 @@ def test_window_is_frameless_with_own_title_bar_and_frame(window: MainWindow) ->
     assert window.windowFlags() & Qt.WindowType.FramelessWindowHint
     assert window.title_bar.close_btn.isVisible() and window.title_bar.max_btn is not None
     window.show_page("history")
-    assert window.frame.title.text() == "[ HISTÓRICO ]"
+    assert window.frame.title.text() == "HISTÓRICO"
     window.title_bar.toggle_maximized()
     assert window.isMaximized() and window.contentsMargins().left() == 0
     window.title_bar.toggle_maximized()
@@ -95,3 +95,13 @@ def test_appearance_and_sound_settings_roundtrip(window: MainWindow, app_paths, 
     saved, _ = load_settings(app_paths.settings_file)
     assert saved.sounds_folder == "" and saved.accent_color == "roxo"
     assert not page.rgb_box.isVisibleTo(page)
+
+
+def test_titles_have_no_brackets() -> None:
+    """v0.7.0: nenhum título do Sistema usa colchetes; avisos antigos aparecem sem eles no histórico."""
+    from hunter_system.i18n.pt_BR import MESSAGES
+    from hunter_system.ui.pages.notifications_page import plain_title
+
+    assert not [k for k, v in MESSAGES.items() if v.startswith("[ ") and v.endswith(" ]")]
+    assert plain_title("[ NÍVEL AUMENTADO ]") == "NÍVEL AUMENTADO"
+    assert plain_title("TROFÉU OBTIDO") == "TROFÉU OBTIDO"

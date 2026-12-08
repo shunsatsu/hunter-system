@@ -45,7 +45,7 @@ def test_character_page_starts_pending(window: MainWindow) -> None:
 
 def test_awakening_flow(window: MainWindow, qtbot, monkeypatch: pytest.MonkeyPatch, messages) -> None:
     _awaken(window, qtbot, monkeypatch)
-    title, lines = messages.find("[ DESPERTAR CONCLUÍDO ]")
+    title, lines = messages.find("DESPERTAR CONCLUÍDO")
     assert "RANK OBTIDO: E" in lines
     # Fase 5: o Despertar é importante (área central) e o novo rank vira notificação própria, uma única vez.
     assert "awakening_completed" in messages.kinds
@@ -73,7 +73,7 @@ def test_register_activity_and_reverse(window: MainWindow, qtbot, monkeypatch: p
     with qtbot.waitSignal(window.activity_finished, timeout=10_000):
         window.register_activity()
     title, lines = messages.last
-    assert title == "[ NÍVEL AUMENTADO ]"
+    assert title == "NÍVEL AUMENTADO"
     assert lines[0] == "+100 XP — Exercício ou laboratório"
     assert "Nível 1 → 2" in lines
 
@@ -86,7 +86,7 @@ def test_register_activity_and_reverse(window: MainWindow, qtbot, monkeypatch: p
     monkeypatch.setattr(window, "_ask_reversal_reason", lambda title: "registrei errado")
     with qtbot.waitSignal(window.reversal_finished, timeout=10_000):
         window.history_page.reverse_btn.click()
-    assert messages.last[0] == "[ ATIVIDADE ESTORNADA ]"
+    assert messages.last[0] == "ATIVIDADE ESTORNADA"
     qtbot.waitUntil(lambda: window.character_page.level.text() == "Nível 1", timeout=5000)
     qtbot.waitUntil(lambda: window.history_page.ledger.rowCount() == 2, timeout=5000)
     status = window.history_page.activities.item(0, 5).text()

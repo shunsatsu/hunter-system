@@ -7,6 +7,7 @@
 # ficam em %LOCALAPPDATA%\HunterSystem e nunca são tocados pela instalação/atualização.
 
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(SPECPATH).resolve().parent  # noqa: F821 — SPECPATH é definido pelo PyInstaller
@@ -59,7 +60,8 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="SYSTEM",
-    icon=str(PACKAGING / "system.ico"),
+    # Windows usa .ico, macOS usa .icns; no Linux o PyInstaller ignora (o .png vai em assets).
+    icon=str(PACKAGING / ("system.icns" if sys.platform == "darwin" else "system.ico")),
     version=str(version_file),
     debug=False,
     bootloader_ignore_signals=False,

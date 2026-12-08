@@ -13,6 +13,14 @@ from hunter_system.ui.pages.common import fit_columns, make_table, page_header
 from hunter_system.ui.theme import current_tokens
 
 
+
+def plain_title(title: str) -> str:
+    """Avisos antigos (antes da v0.7.0) foram gravados como "[ TÍTULO ]": mostra sem os colchetes."""
+    text = title.strip()
+    if text.startswith("[") and text.endswith("]"):
+        return text[1:-1].strip()
+    return text
+
 class NotificationsPage(QWidget):
     mark_requested = Signal(str)
     mark_all_requested = Signal()
@@ -59,7 +67,7 @@ class NotificationsPage(QWidget):
         for n in items:
             row = self.table.rowCount()
             self.table.insertRow(row)
-            cells = (n.icon, n.title, t(f"notify.kind.{n.kind}"),
+            cells = (n.icon, plain_title(n.title), t(f"notify.kind.{n.kind}"),
                      t(f"notify.priority.{n.priority}"), format_datetime(n.created_at),
                      t("notifications.read") if n.read else t("notifications.unread"))
             for col, text in enumerate(cells):
@@ -84,7 +92,7 @@ class NotificationsPage(QWidget):
     def _on_select(self) -> None:
         n = self.selected()
         self.mark_btn.setEnabled(n is not None and not n.read)
-        self.detail.setText("" if n is None else f"{n.icon} {n.title}\n" + "\n".join(n.lines))
+        self.detail.setText("" if n is None else f"{n.icon} {plain_title(n.title)}\n" + "\n".join(n.lines))
 
     def _mark_selected(self) -> None:
         n = self.selected()

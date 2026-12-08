@@ -406,7 +406,7 @@ def start_resize(widget: QWidget, edges: Qt.Edge) -> bool:
 
 # ------------------------------------------------------------------ painel com contorno animado
 class SystemFrame(QWidget):
-    """Painel chanfrado com título "[ NOME ]" no topo e contorno animado; envolve o conteúdo."""
+    """Painel chanfrado com título "NOME" no topo e contorno animado; envolve o conteúdo."""
 
     HEADER = 34
 
@@ -427,7 +427,7 @@ class SystemFrame(QWidget):
         clock().subscribe(self, self._active)
 
     def set_title(self, title: str) -> None:
-        self.title.setText(f"[ {title.upper()} ]" if title else "")
+        self.title.setText(title.upper() if title else "")
 
     def configure(self, style: str, animate: bool, reduce: bool) -> None:
         self._style, self._animate, self._reduce = style, animate, reduce

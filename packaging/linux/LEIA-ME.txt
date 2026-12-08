@@ -1,0 +1,18 @@
+SYSTEM — Hunter Development Platform (Linux)
+============================================
+
+Instalar ou atualizar (sem sudo):
+    ./install.sh
+
+  - O programa vai para ~/.local/opt/SYSTEM e aparece no menu de aplicativos como "SYSTEM".
+  - Antes de trocar a versão, o instalador roda um autoteste do programa novo; se falhar,
+    a versão anterior continua instalada.
+
+Desinstalar:
+    ./uninstall.sh
+
+Seus dados (banco, backups, anexos, configurações e logs) ficam em
+~/.local/share/HunterSystem e NUNCA são apagados pela instalação nem pela desinstalação.
+
+Testado em Ubuntu 26.04 (x86_64). Precisa de um ambiente gráfico (X11 ou Wayland).
+Se o app não abrir e o terminal citar "xcb", instale: sudo apt install libxcb-cursor0

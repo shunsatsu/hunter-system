@@ -3,7 +3,7 @@
 MESSAGES: dict[str, str] = {
     # Aplicativo
     "app.title": "SYSTEM — Hunter Development Platform",
-    "app.brand": "[ SISTEMA ]",
+    "app.brand": "SYSTEM",
     "app.already_running": "O SYSTEM já está aberto. Use a janela existente.",
     "app.data_dir_error": "Não foi possível preparar a pasta de dados:\n{detail}",
     "app.starting": "Inicializando o Sistema…",
@@ -106,12 +106,12 @@ MESSAGES: dict[str, str] = {
     # Navegação (Fase 2)
     "nav.reevaluation": "Reavaliação",
     # Mensagens do Sistema
-    "sys.awakening_done": "[ DESPERTAR CONCLUÍDO ]",
+    "sys.awakening_done": "DESPERTAR CONCLUÍDO",
     "sys.awakening_welcome": "Bem-vindo, {name}. Sua linha de base foi registrada.",
     "sys.awakening_again": "Nova avaliação registrada. As anteriores continuam no histórico.",
     "sys.rank_granted": "RANK OBTIDO: {rank}",
-    "sys.activity_done": "[ ATIVIDADE REGISTRADA ]",
-    "sys.level_up": "[ NÍVEL AUMENTADO ]",
+    "sys.activity_done": "ATIVIDADE REGISTRADA",
+    "sys.level_up": "NÍVEL AUMENTADO",
     "sys.xp_line": "+{xp} XP — {rule}",
     "sys.capped_partial": "Teto diário atingido: esta atividade rendeu {xp} de {full} XP.",
     "sys.capped_zero": "Teto diário atingido: a atividade foi salva, mas não rendeu XP nem atributos.",
@@ -119,11 +119,11 @@ MESSAGES: dict[str, str] = {
     "sys.level_line": "Nível {before} → {after}",
     "sys.discipline_level_line": "{discipline}: nível {before} → {after}",
     "sys.duplicate": "Esta atividade já estava registrada. Nada foi concedido de novo.",
-    "sys.reversal_done": "[ ATIVIDADE ESTORNADA ]",
+    "sys.reversal_done": "ATIVIDADE ESTORNADA",
     "sys.reversal_xp": "−{xp} XP",
     "sys.reversal_already": "Esta atividade já estava estornada.",
     # Personagem
-    "character.pending_title": "[ DESPERTAR PENDENTE ]",
+    "character.pending_title": "DESPERTAR PENDENTE",
     "character.pending_text": (
         "O Sistema ainda não conhece você. O Despertar registra seus objetivos, interesses e "
         "conhecimentos prévios como linha de base. Ele não dá XP: seu progresso começa depois."
@@ -148,7 +148,7 @@ MESSAGES: dict[str, str] = {
     "character.goal.long": "Longo prazo",
     # Despertar
     "awakening.window_title": "Despertar",
-    "awakening.header": "[ DESPERTAR ]",
+    "awakening.header": "DESPERTAR",
     "awakening.step": "Etapa {n} de {total}",
     "awakening.postpone": "Adiar",
     "awakening.back": "Voltar",

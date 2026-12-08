@@ -149,3 +149,43 @@ def test_packaging_files_follow_the_rules() -> None:
         assert raw.startswith(b"\xef\xbb\xbf"), f"{script} precisa de BOM UTF-8 (Windows PowerShell 5.1)"
     ico = (PACKAGING / "system.ico").read_bytes()
     assert ico[:4] == b"\x00\x00\x01\x00" and ico == (ROOT / "src/hunter_system/ui/assets/system.ico").read_bytes()
+    png = (PACKAGING / "system.png").read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and png == (ROOT / "src/hunter_system/ui/assets/system.png").read_bytes()
+    assert (PACKAGING / "system.icns").read_bytes()[:4] == b"icns"
+
+
+def test_linux_scripts_follow_the_rules() -> None:
+    linux = PACKAGING / "linux"
+    for name in ("build_linux.sh", "install.sh", "uninstall.sh"):
+        raw = (linux / name).read_bytes()
+        assert raw.startswith(b"#!/usr/bin/env bash\n"), name
+        assert b"\r\n" not in raw, f"{name} precisa de quebras de linha LF"
+        assert b"set -euo pipefail" in raw, name
+    install = (linux / "install.sh").read_text(encoding="utf-8")
+    uninstall = (linux / "uninstall.sh").read_text(encoding="utf-8")
+    for script in (install, uninstall):
+        assert "HunterSystem" in script and "HUNTER_SYSTEM_HOME" in script
+        assert 'rm -rf "$DATA_DIR' not in script  # nunca apaga dados
+    assert "--self-test" in install and "Recusado" in install
+    assert "StartupWMClass=hunter-system" in install  # casa com app.setDesktopFileName
+
+
+def test_icons_match_the_official_logo(qapp) -> None:  # noqa: ANN001 — fixture do pytest-qt
+    """Os ícones salvos são exatamente o desenho de packaging/logo.py (ninguém esqueceu de regerar)."""
+    import struct
+    import sys
+
+    from PySide6.QtGui import QImage
+
+    sys.path.insert(0, str(PACKAGING))
+    try:
+        import make_icon
+    finally:
+        sys.path.remove(str(PACKAGING))
+    ico = (PACKAGING / "system.ico").read_bytes()
+    count = struct.unpack("<H", ico[4:6])[0]
+    sizes = [ico[6 + 16 * i] or 256 for i in range(count)]
+    assert sizes == list(make_icon.ICO_SIZES)
+    size, length, offset = struct.unpack("<B7xII", ico[6 + 16 * (count - 1): 6 + 16 * count])
+    stored = QImage.fromData(ico[offset: offset + length]).convertToFormat(QImage.Format.Format_ARGB32)
+    assert stored == make_icon.logo.render(256)

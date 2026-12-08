@@ -6,9 +6,13 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
+# Scripts do Linux precisam de LF
+*.sh text eol=lf
+
 # Binários
 *.png binary
 *.jpg binary
 *.ico binary
+*.icns binary
 *.zip binary
 *.db binary

@@ -5,7 +5,7 @@
 | Item | Como |
 |---|---|
 | Pacote | PyInstaller **onedir**, sem console (`packaging/SYSTEM.spec`) → `dist\SYSTEM\SYSTEM.exe` (~106 MB) |
-| Ícone e versão | `packaging/system.ico` (desenho original, gerado por `packaging/make_icon.py`); metadados de versão do Windows gerados do `__version__` |
+| Ícone e versão | Um único desenho, `packaging/logo.py` (logo "J4", v0.7.0), gera tudo via `packaging/make_icon.py`: `system.ico` (instalador, .exe, janela e barra de tarefas no Windows), `system.icns` (macOS) e `system.png` (Linux). AppUserModelID `HunterSystem.SYSTEM` no processo e nos atalhos, para a barra de tarefas mostrar o logo. Metadados de versão do Windows gerados do `__version__` |
 | Release | `packaging/build.ps1` → `dist\release\SYSTEM-<versão>-win64.zip` + `.sha256` |
 | Instalação | `install.ps1` (por usuário, sem administrador) — ou o instalador Inno Setup, quando compilado |
 | Desinstalação | `uninstall.ps1` (ou "Aplicativos instalados", no caso do Inno Setup) |
@@ -79,3 +79,14 @@ para o Windows PowerShell 5.1 ler os acentos corretamente.
 1. Habilite o Windows Sandbox (Recursos do Windows → "Área Restrita do Windows"; exige reinício).
 2. Copie o zip para o Sandbox, extraia e rode `install.ps1`.
 3. Abra pelo Menu Iniciar, conclua o Despertar, crie um backup, feche e abra de novo.
+
+## Linux (v0.7.0)
+
+| Item | Como |
+|---|---|
+| Build | `bash packaging/linux/build_linux.sh` no Linux ou no Ubuntu do WSL (mesmo `SYSTEM.spec`, PyInstaller 6.22.3) → `dist/release/SYSTEM-<versão>-linux-x86_64.tar.gz` + `.sha256` |
+| Instalar | `./install.sh` (sem sudo): programa em `~/.local/opt/SYSTEM`, atalho `hunter-system.desktop` no menu com o logo; autoteste antes de trocar a versão |
+| Desinstalar | `./uninstall.sh` — remove programa e atalho, nunca os dados |
+| Dados | `~/.local/share/HunterSystem` (ou `$XDG_DATA_HOME`, ou `HUNTER_SYSTEM_HOME`) |
+| Ícone na barra | `app.setDesktopFileName("hunter-system")` + `StartupWMClass=hunter-system` |
+| Verificado | Ubuntu 26.04 (WSL2/WSLg): 456 testes passam, autoteste do executável OK, instalação OK, app abre com a pasta de dados padrão |

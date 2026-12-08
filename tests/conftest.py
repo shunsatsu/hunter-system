@@ -6,6 +6,7 @@ uma pasta temporária, garantindo que nenhum teste toque nos dados reais.
 
 from __future__ import annotations
 
+import gc
 import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,6 +18,20 @@ from hunter_system.persistence.db import open_connection
 from hunter_system.persistence.migrations.runner import migrate
 
 from fake_ai import fake  # noqa: F401 — fixture do servidor de IA falso
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Mesma regra do app (ui/gc_guard.py): o GC nunca roda sozinho numa thread de trabalho.
+
+    Sem isso, a coleta podia cair na thread do banco e destruir objetos do Qt → falha de
+    segmentação (visto no Linux). Aqui a coleta acontece entre os testes, na thread principal.
+    """
+    gc.disable()
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> None:
+    gc.collect()
 
 
 @pytest.fixture(autouse=True)

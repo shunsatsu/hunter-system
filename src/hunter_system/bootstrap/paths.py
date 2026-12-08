@@ -8,6 +8,7 @@ isso para nunca tocar nos dados reais.
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -74,14 +75,30 @@ class AppPaths:
             folder.mkdir(parents=True, exist_ok=True)
 
 
-def resolve_paths(env: Mapping[str, str] | None = None) -> AppPaths:
+def resolve_paths(env: Mapping[str, str] | None = None, platform: str | None = None) -> AppPaths:
+    """Pasta de dados por sistema operacional.
+
+    - Windows: %LOCALAPPDATA%\\HunterSystem
+    - macOS:   ~/Library/Application Support/HunterSystem
+    - Linux:   $XDG_DATA_HOME/HunterSystem (padrão ~/.local/share/HunterSystem)
+    """
     env = os.environ if env is None else env
+    platform = sys.platform if platform is None else platform
     override = env.get(ENV_HOME)
     if override:
         return AppPaths(Path(override).expanduser().resolve())
-    local = env.get("LOCALAPPDATA")
-    if not local:
-        raise RuntimeError(
-            "A variável LOCALAPPDATA não está definida; não sei onde guardar os dados."
-        )
-    return AppPaths(Path(local) / APP_DIR_NAME)
+    if platform == "win32":
+        local = env.get("LOCALAPPDATA")
+        if not local:
+            raise RuntimeError(
+                "A variável LOCALAPPDATA não está definida; não sei onde guardar os dados."
+            )
+        return AppPaths(Path(local) / APP_DIR_NAME)
+    home = env.get("HOME")
+    if not home:
+        raise RuntimeError("A variável HOME não está definida; não sei onde guardar os dados.")
+    if platform == "darwin":
+        return AppPaths(Path(home) / "Library" / "Application Support" / APP_DIR_NAME)
+    xdg = env.get("XDG_DATA_HOME")
+    base = Path(xdg) if xdg and Path(xdg).is_absolute() else Path(home) / ".local" / "share"
+    return AppPaths(base / APP_DIR_NAME)

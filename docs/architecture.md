@@ -81,6 +81,7 @@ src/hunter_system/
 ├── i18n/                    t("chave") + catálogo pt_BR
 └── ui/
     ├── async_bridge.py      entrega resultados de Futures na thread da interface
+    ├── gc_guard.py          MainThreadGC: coleta de lixo só na thread da interface
     ├── theme.py             tokens de cor + QSS (ícones em ui/assets/*.svg)
     ├── formatting.py        datas locais e tamanhos em pt-BR
     ├── main_window.py       moldura, navegação e ganchos de diálogo (_ask_*, _show_*, _confirm)
@@ -97,7 +98,7 @@ src/hunter_system/
 
 ## Fluxo de inicialização
 
-1. `app.main()` cria o `QApplication`, resolve e cria as pastas de dados.
+1. `app.main()` cria o `QApplication` e o `MainThreadGC` (ver abaixo), resolve e cria as pastas de dados.
 2. Configura logs e o tratador de exceções não tratadas.
 3. Obtém a **trava de instância única** (`system.lock`). Se outra instância estiver aberta, avisa e sai.
 4. Carrega `settings.json` (arquivo corrompido é preservado e os padrões são usados).
@@ -107,6 +108,16 @@ src/hunter_system/
    `quick_check` → migrações (com backup antes, se o banco já existia) → evento de auditoria → backup automático diário + retenção.
 7. A janela recebe o resultado pela `async_bridge` e atualiza as páginas.
 8. Se ainda não houve Despertar, a janela oferece o assistente.
+
+### Coleta de lixo só na thread da interface
+
+O coletor automático do Python roda na thread que estiver alocando memória. Se ele
+cair na thread do banco (`hunter-db`) ou da IA e destruir um objeto do Qt, o processo
+trava com falha de segmentação (visto em 2026-12-07 nos testes no Ubuntu/WSL2, durante
+um `paintEvent`). Por isso `ui/gc_guard.py` (`MainThreadGC`) desliga o GC automático
+e chama `gc.collect()` a cada segundo por um `QTimer`, sempre na thread da interface,
+respeitando os limites normais do Python. No encerramento faz uma coleta final.
+Os testes seguem a mesma regra: `tests/conftest.py` desliga o GC e coleta entre testes.
 
 ## Banco de dados (versão 6)
 
@@ -208,7 +219,8 @@ packaging/
 ├── install.ps1      instala/atualiza por usuário, troca atômica com autoteste; nunca toca nos dados
 ├── uninstall.ps1    remove só o programa
 ├── installer.iss    instalador Inno Setup (mesmas regras)
-├── make_icon.py     gera system.ico
+├── logo.py          desenho oficial do logo
+├── make_icon.py     gera system.ico / .icns / .png a partir do logo.py
 └── LEIA-ME.txt      instruções que vão no zip
 ```
 
